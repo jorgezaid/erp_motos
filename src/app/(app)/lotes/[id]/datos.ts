@@ -3,6 +3,7 @@ import { notFound } from 'next/navigation';
 import { cache } from 'react';
 import { z } from 'zod';
 import { exigirRol } from '@/lib/auth';
+import { BUCKET_FACTURAS, rutaFactura } from '@/lib/facturas/archivo';
 import { createClient } from '@/lib/supabase/server';
 
 /**
@@ -32,4 +33,13 @@ export const obtenerPacking = cache(async (batchId: string) => {
   return data
     .map((i) => ({ ...i, codigo_modelo: i.vehicle_models?.codigo_modelo ?? '' }))
     .sort((a, b) => (a.codigo_modelo < b.codigo_modelo ? -1 : 1));
+});
+
+/** ¿La compra local tiene el PDF de su factura en el bucket (D44)? */
+export const tieneFacturaPdf = cache(async (batchId: string) => {
+  await exigirRol('admin');
+  const supabase = await createClient();
+  const { data, error } = await supabase.storage.from(BUCKET_FACTURAS).list(batchId, { search: 'factura.pdf', limit: 1 });
+  if (error) return false;
+  return data.some((o) => `${batchId}/${o.name}` === rutaFactura(batchId));
 });

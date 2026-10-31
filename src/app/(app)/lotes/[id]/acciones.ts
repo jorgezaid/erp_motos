@@ -29,6 +29,7 @@ import {
   type EntradaItemCompraLocal,
 } from '@/lib/esquemas/compra-local';
 import { proveedorDelLote } from '@/lib/esquemas/proveedor';
+import { BUCKET_FACTURAS, BYTES_FIRMA_PDF, rutaFactura, validarFacturaPdf } from '@/lib/facturas/archivo';
 import { createClient } from '@/lib/supabase/server';
 import { costeoDelLote } from './costeo/calculo';
 
@@ -307,6 +308,42 @@ export async function eliminarLinea(batchId: string, itemId: string): Promise<Re
     if (error.code === '23503') return fallo('No se puede quitar el modelo: ya tiene unidades registradas en este lote.');
     return fallo(mensajeDeError(error));
   }
+  if (sinFilasAfectadas(data)) return fallo(MENSAJE_SIN_FILAS);
+  revalidarLote(batchId);
+  return exito(null);
+}
+
+/**
+ * PDF de la factura de una compra local (D44): un archivo por lote en el bucket privado, que
+ * reemplaza al anterior. `form` lleva `factura`. No cambia el lote, su costeo ni sus precios.
+ */
+export async function subirFacturaPdf(batchId: string, form: FormData): Promise<Resultado> {
+  await exigirRol('admin');
+  if (!idValido(batchId)) return fallo('Lote no válido.');
+  const archivo = form.get('factura');
+  if (!(archivo instanceof File)) return fallo('Elige el PDF de la factura.');
+  const error = validarFacturaPdf(archivo, new Uint8Array(await archivo.slice(0, BYTES_FIRMA_PDF).arrayBuffer()));
+  if (error) return fallo(error);
+
+  const supabase = await createClient();
+  const { data: lote } = await supabase.from('import_batches').select('tipo_lote').eq('id', batchId).maybeSingle();
+  if (!lote) return fallo(MENSAJE_SIN_FILAS);
+  if (lote.tipo_lote !== 'compra_local') return fallo('Solo una compra local lleva el PDF de la factura.');
+
+  const { error: errorSubida } = await supabase.storage
+    .from(BUCKET_FACTURAS)
+    .upload(rutaFactura(batchId), archivo, { contentType: 'application/pdf', upsert: true });
+  if (errorSubida) return fallo('No se pudo subir la factura. Inténtalo de nuevo.');
+  revalidarLote(batchId);
+  return exito(null);
+}
+
+export async function quitarFacturaPdf(batchId: string): Promise<Resultado> {
+  await exigirRol('admin');
+  if (!idValido(batchId)) return fallo('Lote no válido.');
+  const supabase = await createClient();
+  const { data, error } = await supabase.storage.from(BUCKET_FACTURAS).remove([rutaFactura(batchId)]);
+  if (error) return fallo('No se pudo quitar la factura. Inténtalo de nuevo.');
   if (sinFilasAfectadas(data)) return fallo(MENSAJE_SIN_FILAS);
   revalidarLote(batchId);
   return exito(null);

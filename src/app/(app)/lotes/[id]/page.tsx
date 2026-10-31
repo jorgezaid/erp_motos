@@ -2,7 +2,8 @@ import { opcionesProveedores } from '@/lib/consultas/proveedores';
 import type { EntradaDatosCompraLocal } from '@/lib/esquemas/compra-local';
 import type { EntradaDatosLote } from '@/lib/esquemas/lote';
 import { ESTADO_LOTE } from '@/lib/etiquetas';
-import { obtenerLote } from './datos';
+import { obtenerLote, tieneFacturaPdf } from './datos';
+import { FacturaPdf } from './factura-pdf';
 import { FormularioDatos } from './formulario-datos';
 import { FormularioDatosCompraLocal } from './formulario-datos-compra-local';
 
@@ -25,7 +26,12 @@ export default async function DatosLote({ params }: { params: Promise<{ id: stri
       estado: estado as EntradaDatosCompraLocal['estado'],
       notas: lote.notas ?? '',
     };
-    return <FormularioDatosCompraLocal id={lote.id} inicial={inicial} liquidado={liquidado} proveedores={proveedores} />;
+    return (
+      <div className="grid gap-6">
+        <FormularioDatosCompraLocal id={lote.id} inicial={inicial} liquidado={liquidado} proveedores={proveedores} />
+        <FacturaPdf id={lote.id} tieneFactura={await tieneFacturaPdf(lote.id)} />
+      </div>
+    );
   }
 
   const inicial: EntradaDatosLote = {
