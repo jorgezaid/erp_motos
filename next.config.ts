@@ -8,6 +8,8 @@ const nextConfig: NextConfig = {
   // /admin/importar sube la plantilla .xlsx (hasta 5 MB) en una Server Action; el límite por
   // defecto es 1 MB
   experimental: { serverActions: { bodySizeLimit: '6mb' } },
+  // Lector de facturas PDF (D44): pdf.js se carga desde node_modules, sin empaquetarlo
+  serverExternalPackages: ['unpdf'],
 };
 
 export default nextConfig;
