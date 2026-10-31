@@ -17,6 +17,7 @@ import type { DatosModelo } from '@/lib/modelos';
 import { normalizarSerial, parsearPegado, textoFaltantes, validarFilas, type FilaRegistro } from '@/lib/registro';
 import { avisar } from '@/lib/toast';
 import { registrarUnidades } from './acciones';
+import { CargarVinsPdf } from './cargar-vins-pdf';
 
 export type Pendiente = {
   clave: string;
@@ -141,14 +142,18 @@ export function RegistroMasivo({
       <Card>
         <CardHeader>
           <CardTitle>2. Unidades</CardTitle>
-          <CardDescription>Pega desde Excel o usa el lector de código de barras.</CardDescription>
+          <CardDescription>Pega desde Excel, usa el lector de código de barras o carga los VIN de la factura PDF.</CardDescription>
         </CardHeader>
         <CardContent>
           <Tabs defaultValue="pegar">
             <TabsList>
               <TabsTrigger value="pegar">Pegar desde Excel</TabsTrigger>
               <TabsTrigger value="escanear">Escanear</TabsTrigger>
+              <TabsTrigger value="pdf">Desde factura PDF</TabsTrigger>
             </TabsList>
+            <TabsContent value="pdf" className="pt-2">
+              <CargarVinsPdf onAgregar={(nuevas) => setFilas((f) => [...f, ...nuevas])} />
+            </TabsContent>
             <TabsContent value="pegar" className="grid gap-2 pt-2">
               <Label htmlFor="pegado">Columnas: VIN, motor, color 1, color 2 (una unidad por fila)</Label>
               <Textarea

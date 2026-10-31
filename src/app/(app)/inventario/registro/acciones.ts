@@ -5,6 +5,8 @@ import { z } from 'zod';
 import { exigirRol } from '@/lib/auth';
 import { ROLES_TALLER } from '@/lib/roles';
 import { exito, fallo, falloValidacion, mensajeDeError, type Resultado } from '@/lib/errores';
+import { leerTextoPdf } from '@/lib/facturas/pdf';
+import { leerFacturaSunat, MENSAJE_NO_ES_FACTURA, vinsDeFactura, type VinsFactura } from '@/lib/facturas/sunat';
 import { MAX_FILAS_REGISTRO, normalizarSerial, validarFilas } from '@/lib/registro';
 import { createClient } from '@/lib/supabase/server';
 
@@ -64,4 +66,20 @@ export async function registrarUnidades(entrada: z.input<typeof esquema>): Promi
   revalidatePath('/inventario', 'layout');
   revalidatePath('/taller');
   return exito({ registradas: data.length });
+}
+
+/**
+ * «Cargar VIN desde PDF» (D44): lee la factura en memoria y devuelve SOLO VIN, motor y pistas
+ * de color (`vinsDeFactura`, campo por campo): nunca precios, totales ni datos del proveedor,
+ * porque también la usan el técnico y el vendedor_tecnico. No guarda nada.
+ */
+export async function leerVinsFactura(form: FormData): Promise<Resultado<VinsFactura>> {
+  await exigirRol(...ROLES_TALLER);
+  const lectura = await leerTextoPdf(form.get('factura'));
+  if (!lectura.ok) return fallo(lectura.error);
+  const factura = leerFacturaSunat(lectura.texto);
+  if (!factura) return fallo(MENSAJE_NO_ES_FACTURA);
+  const vins = vinsDeFactura(factura);
+  if (vins.unidades.length === 0) return fallo('La factura no trae VIN: regístralos a mano.');
+  return exito(vins);
 }

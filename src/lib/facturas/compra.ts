@@ -5,7 +5,8 @@
 import { Decimal } from '@/lib/decimal';
 import { MENSAJE_FACTURA_DOLARES, vinsDeFactura, type FacturaSunat, type VinsFactura } from './sunat';
 
-export type LineaCompraLeida = { model_id: string; cantidad: string; precio: string; descripcion: string };
+/** `linea`: índice de la línea en la factura (para saber de qué ítem es cada VIN). */
+export type LineaCompraLeida = { linea: number; model_id: string; cantidad: string; precio: string; descripcion: string };
 
 export type CompraLeida = {
   /** null: proveedor nuevo con `nombre` y `ruc` (o sin RUC si la factura no lo trae). */
@@ -87,7 +88,8 @@ export function compraDeFactura(
       nro_factura: f.serie_numero ?? '',
       fecha_compra: f.fecha_emision ?? '',
       precio_incluye_igv: false,
-      lineas: f.lineas.map((l) => ({
+      lineas: f.lineas.map((l, linea) => ({
+        linea,
         model_id: sugerirModelo(l.descripcion, modelos) ?? '',
         cantidad: cantidadDeLinea(l.cantidad),
         precio: l.valor_unitario,

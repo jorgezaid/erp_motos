@@ -9,7 +9,9 @@ import { normalizarSerial } from '@/lib/registro';
 export type Moneda = 'PEN' | 'USD';
 export type LineaFactura = { cantidad: string; unidad: string; descripcion: string; valor_unitario: string };
 export type PistaColor = { color: string; cantidad: number };
-export type UnidadFactura = { vin: string; motor: string };
+export type ParVinMotor = { vin: string; motor: string };
+/** `linea`: índice (desde 0) de la línea de la factura donde viene el VIN; no es un monto. */
+export type UnidadFactura = ParVinMotor & { linea: number };
 
 export type FacturaSunat = {
   emisor: { ruc: string | null; razon_social: string | null };
@@ -167,7 +169,7 @@ export function pistasDeColor(descripcion: string): PistaColor[] {
  * Empareja cada VIN con el motor que termina en los mismos 6 caracteres. Si no hay uno (o hay
  * más de uno), el motor queda vacío para escribirlo a mano.
  */
-export function emparejarVinMotor(vins: readonly string[], motores: readonly string[]): { unidades: UnidadFactura[]; avisos: string[] } {
+export function emparejarVinMotor(vins: readonly string[], motores: readonly string[]): { unidades: ParVinMotor[]; avisos: string[] } {
   const avisos: string[] = [];
   const usados = new Set<string>();
   const unidades = vins.map((vin) => {
@@ -204,7 +206,7 @@ export function leerFacturaSunat(texto: string): FacturaSunat | null {
   for (const [i, l] of lineas.entries()) {
     const { vins, motores } = leerSeriales(l.descripcion);
     const par = emparejarVinMotor(vins, motores);
-    unidades.push(...par.unidades);
+    unidades.push(...par.unidades.map((u) => ({ ...u, linea: i })));
     avisos.push(...par.avisos);
     const cantidad = new Decimal(l.cantidad);
     if (vins.length > 0 && !cantidad.eq(vins.length)) {
@@ -236,7 +238,7 @@ export function leerFacturaSunat(texto: string): FacturaSunat | null {
 /** Solo VIN, motor y pistas de color, campo por campo (nunca un spread de la factura). */
 export function vinsDeFactura(f: FacturaSunat): VinsFactura {
   return {
-    unidades: f.unidades.map((u) => ({ vin: u.vin, motor: u.motor })),
+    unidades: f.unidades.map((u) => ({ vin: u.vin, motor: u.motor, linea: u.linea })),
     pistas_color: f.pistas_color.map((p) => ({ color: p.color, cantidad: p.cantidad })),
     avisos: [...f.avisos_vin],
   };

@@ -27,7 +27,7 @@ describe('compraDeFactura (D44)', () => {
       nro_factura: 'E001-4',
       fecha_compra: '2026-10-17',
       precio_incluye_igv: false,
-      lineas: [{ model_id: '', cantidad: '6', precio: '1754.20', descripcion: expect.stringContaining('COLOR 1 ROJO') }],
+      lineas: [{ linea: 0, model_id: '', cantidad: '6', precio: '1754.20', descripcion: expect.stringContaining('COLOR 1 ROJO') }],
       igv: '1894.54',
       total: '12419.74',
     });

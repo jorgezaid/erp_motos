@@ -23,10 +23,11 @@ export default async function PaginaLotes({ searchParams }: { searchParams: Prom
   const proveedor = typeof sp.proveedor === 'string' ? sp.proveedor : '';
   const origen = typeof sp.origen === 'string' ? sp.origen : '';
   const supabase = await createClient();
-  const [{ filas, total }, proveedores, { data: modelos }] = await Promise.all([
+  const [{ filas, total }, proveedores, { data: modelos }, { data: ubicaciones }] = await Promise.all([
     consultarLotes({ ...params, proveedor, origen }),
     opcionesProveedores(),
     supabase.from('vehicle_models').select('id, codigo_modelo').eq('activo', true).order('codigo_modelo'),
+    supabase.from('locations').select('id, nombre').eq('activo', true).order('nombre'),
   ]);
 
   return (
@@ -35,7 +36,7 @@ export default async function PaginaLotes({ searchParams }: { searchParams: Prom
         titulo="Lotes"
         descripcion="Importaciones (cada contenedor) y compras locales, con sus costos, costeo y unidades."
       >
-        <DialogoCompraLocal proveedores={proveedores} modelos={modelos ?? []} />
+        <DialogoCompraLocal proveedores={proveedores} modelos={modelos ?? []} ubicaciones={ubicaciones ?? []} />
         <DialogoNuevoLote proveedores={proveedores} />
       </Encabezado>
       <BarraFiltros

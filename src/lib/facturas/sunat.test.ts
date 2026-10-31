@@ -37,7 +37,7 @@ describe('leerFacturaSunat (D44)', () => {
   });
 
   it('D44: empareja cada VIN con su motor por los últimos 6 caracteres', () => {
-    expect(f.unidades).toEqual(VINS.map((s) => ({ vin: `TSTVN1A1ATX${s}`, motor: `TSTMT1500W26${s}` })));
+    expect(f.unidades).toEqual(VINS.map((s) => ({ vin: `TSTVN1A1ATX${s}`, motor: `TSTMT1500W26${s}`, linea: 0 })));
     expect(f.avisos_vin).toEqual([]);
   });
 
@@ -64,9 +64,9 @@ describe('leerFacturaSunat (D44)', () => {
     ]);
     expect(d.lineas[0]?.descripcion).toContain('XSDU-29');
     expect(d.unidades).toEqual([
-      { vin: 'TSTVN1A1ATX200001', motor: 'TSTMT1500W26200001' },
-      { vin: 'TSTVN1A1ATX200002', motor: '' },
-      { vin: 'TSTVN1A1ATX300001', motor: 'TSTMT1500W26300001' },
+      { vin: 'TSTVN1A1ATX200001', motor: 'TSTMT1500W26200001', linea: 0 },
+      { vin: 'TSTVN1A1ATX200002', motor: '', linea: 0 },
+      { vin: 'TSTVN1A1ATX300001', motor: 'TSTMT1500W26300001', linea: 1 },
     ]);
     expect(d.avisos_vin).toEqual([
       'El VIN TSTVN1A1ATX200002 no tiene un motor que termine en 200002: escríbelo a mano.',
@@ -97,7 +97,7 @@ describe('vinsDeFactura (D44: lo que ve el técnico)', () => {
   it('D44: solo VIN, motor, pistas de color y avisos; ningún precio ni total', () => {
     const v = vinsDeFactura(leer(TEXTO_FACTURA_SOLES));
     expect(Object.keys(v).sort()).toEqual(['avisos', 'pistas_color', 'unidades']);
-    expect(Object.keys(v.unidades[0] ?? {}).sort()).toEqual(['motor', 'vin']);
+    expect(Object.keys(v.unidades[0] ?? {}).sort()).toEqual(['linea', 'motor', 'vin']);
     const json = JSON.stringify(v);
     for (const monto of ['1754', '1894', '12419', '10525', 'RUC', '20100000001', 'PROVEEDOR', 'E001']) {
       expect(json).not.toContain(monto);
