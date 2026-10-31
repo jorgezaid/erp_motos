@@ -16,27 +16,63 @@ import {
   DialogTitle,
   DialogTrigger,
 } from '@/components/ui/dialog';
+import { FileText } from 'lucide-react';
+import { toast } from 'sonner';
+import { Alert, AlertDescription } from '@/components/ui/alert';
+import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import type { OpcionProveedor } from '@/lib/consultas/proveedores';
 import {
   codigoCompraLocal,
+  esquemaItemsNuevaCompra,
   esquemaNuevaCompraLocal,
   PROVEEDOR_NUEVO,
+  type EntradaItemCompraLocal,
   type EntradaNuevaCompraLocal,
 } from '@/lib/esquemas/compra-local';
+import { ACEPTA_FACTURA, BYTES_FIRMA_PDF, validarFacturaPdf } from '@/lib/facturas/archivo';
+import type { FacturaCompraLeida, LineaCompraLeida } from '@/lib/facturas/compra';
 import { hoyLima } from '@/lib/format';
 import { avisar } from '@/lib/toast';
-import { crearCompraLocal } from './acciones';
+import { subirFacturaPdf } from './[id]/acciones';
+import { crearCompraLocal, leerFacturaCompra } from './acciones';
+import { ItemsFactura } from './items-factura';
+
+function aItems(lineas: readonly LineaCompraLeida[]): EntradaItemCompraLocal[] {
+  return lineas.map((l) => ({ model_id: l.model_id, cantidad_packing_list: l.cantidad, precio_compra_unitario_pen: l.precio }));
+}
+
+/** Primer error de los ítems, con su número («Ítem 2: Elige un modelo.»). */
+function errorDeItems(lineas: readonly LineaCompraLeida[]): string | null {
+  const r = esquemaItemsNuevaCompra.safeParse(aItems(lineas));
+  const issue = r.error?.issues[0];
+  if (!issue) return null;
+  return typeof issue.path[0] === 'number' ? `Ítem ${issue.path[0] + 1}: ${issue.message}` : issue.message;
+}
 
 /**
  * Nueva compra local (D41): proveedor (o uno nuevo con su RUC), factura, código sugerido
  * `CL-<factura>` (editable), fecha de compra y si el precio de la factura incluye IGV.
+ * Opcional (D44): «Adjuntar factura PDF» llena todo eso y los ítems en una vista previa editable;
+ * nada se guarda hasta «Crear compra», que también guarda el PDF en la compra.
  */
-export function DialogoCompraLocal({ proveedores }: { proveedores: OpcionProveedor[] }) {
+export function DialogoCompraLocal({
+  proveedores,
+  modelos,
+}: {
+  proveedores: OpcionProveedor[];
+  modelos: { id: string; codigo_modelo: string }[];
+}) {
   const router = useRouter();
   const [abierto, setAbierto] = useState(false);
   const [pendiente, startTransition] = useTransition();
+  const [leyendo, startLectura] = useTransition();
+  const [archivo, setArchivo] = useState<File | null>(null);
+  const [claveArchivo, setClaveArchivo] = useState(0);
+  const [errorArchivo, setErrorArchivo] = useState<string | null>(null);
+  const [leida, setLeida] = useState<FacturaCompraLeida | null>(null);
+  const [lineas, setLineas] = useState<LineaCompraLeida[]>([]);
   const inicial: EntradaNuevaCompraLocal = {
     proveedor_id: proveedores.length ? '' : PROVEEDOR_NUEVO,
     proveedor_nombre: '',
@@ -57,15 +93,63 @@ export function DialogoCompraLocal({ proveedores }: { proveedores: OpcionProveed
     formState: { errors },
   } = useForm({ resolver: zodResolver(esquemaNuevaCompraLocal), defaultValues: inicial });
   const proveedor = useWatch({ control, name: 'proveedor_id' });
+  const compra = leida?.compra ?? null;
+  const errorItems = lineas.length > 0 ? errorDeItems(lineas) : null;
+
+  function limpiarFactura() {
+    setArchivo(null);
+    setErrorArchivo(null);
+    setLeida(null);
+    setLineas([]);
+    setClaveArchivo((c) => c + 1);
+  }
+
+  async function elegirArchivo(f: File | null) {
+    setLeida(null);
+    setLineas([]);
+    setArchivo(f);
+    setErrorArchivo(f ? validarFacturaPdf(f, new Uint8Array(await f.slice(0, BYTES_FIRMA_PDF).arrayBuffer())) : null);
+  }
+
+  function leerFactura() {
+    if (!archivo || errorArchivo) return;
+    const form = new FormData();
+    form.set('factura', archivo);
+    startLectura(async () => {
+      const r = await leerFacturaCompra(form);
+      // Si no se puede leer, el mensaje lo dice y se sigue con la carga manual
+      if (!r.ok) return setErrorArchivo(r.error);
+      setLeida(r.datos);
+      const c = r.datos.compra;
+      if (!c) return;
+      reset({
+        ...inicial,
+        proveedor_id: c.proveedor_id ?? PROVEEDOR_NUEVO,
+        proveedor_nombre: c.proveedor_id ? '' : c.proveedor_nombre,
+        proveedor_ruc: c.proveedor_id ? '' : c.proveedor_ruc,
+        nro_factura: c.nro_factura,
+        codigo_embarque: codigoCompraLocal(c.nro_factura),
+        fecha_compra: c.fecha_compra || inicial.fecha_compra,
+        precio_incluye_igv: c.precio_incluye_igv,
+      });
+      setLineas(c.lineas);
+    });
+  }
 
   const enviar = handleSubmit(() => {
+    if (errorItems) return;
     const valores = getValues();
     startTransition(async () => {
-      const r = await crearCompraLocal(valores);
-      if (avisar(r, 'Compra local creada')) {
-        setAbierto(false);
-        router.push(`/lotes/${r.datos.id}/packing`);
+      const r = await crearCompraLocal(valores, aItems(lineas));
+      if (!avisar(r, 'Compra local creada')) return;
+      if (archivo && !errorArchivo) {
+        const form = new FormData();
+        form.set('factura', archivo);
+        const subida = await subirFacturaPdf(r.datos.id, form);
+        if (!subida.ok) toast.warning('La compra se creó, pero no se pudo guardar el PDF: adjúntalo en la pestaña Datos.');
       }
+      setAbierto(false);
+      router.push(`/lotes/${r.datos.id}/packing`);
     });
   });
 
@@ -74,19 +158,60 @@ export function DialogoCompraLocal({ proveedores }: { proveedores: OpcionProveed
       open={abierto}
       onOpenChange={(a) => {
         setAbierto(a);
-        if (a) reset(inicial);
+        if (a) {
+          reset(inicial);
+          limpiarFactura();
+        }
       }}
     >
       <DialogTrigger asChild>
         <Button variant="outline">Nueva compra local</Button>
       </DialogTrigger>
-      <DialogContent>
+      <DialogContent className={lineas.length > 0 ? 'max-h-[90vh] overflow-y-auto sm:max-w-3xl' : 'max-h-[90vh] overflow-y-auto'}>
         <DialogHeader>
           <DialogTitle>Nueva compra local</DialogTitle>
           <DialogDescription>
-            Motos compradas a un proveedor en el Perú, en soles. Los ítems y los gastos se completan después.
+            Motos compradas a un proveedor en el Perú, en soles. Adjunta la factura PDF para llenar los datos, o
+            complétalos a mano; los gastos se completan después.
           </DialogDescription>
         </DialogHeader>
+        <div className="grid gap-2 rounded-md border p-3">
+          <Label htmlFor="factura-pdf">Adjuntar factura PDF (opcional)</Label>
+          <div className="flex flex-wrap items-center gap-2">
+            <Input
+              key={claveArchivo}
+              id="factura-pdf"
+              type="file"
+              accept={ACEPTA_FACTURA}
+              className="max-w-xs"
+              aria-invalid={!!errorArchivo}
+              onChange={(e) => void elegirArchivo(e.target.files?.[0] ?? null)}
+            />
+            <Button type="button" variant="outline" onClick={leerFactura} disabled={!archivo || !!errorArchivo || leyendo}>
+              <FileText aria-hidden />
+              {leyendo ? 'Leyendo…' : 'Leer factura'}
+            </Button>
+            {archivo && (
+              <Button type="button" variant="ghost" onClick={limpiarFactura}>
+                Quitar
+              </Button>
+            )}
+          </div>
+          <p className="text-xs text-muted-foreground">
+            Factura electrónica de SUNAT, hasta 5 MB. Revisa los datos antes de crear la compra; el PDF se guarda con la
+            compra y solo lo ve el administrador.
+          </p>
+          {errorArchivo && (
+            <Alert variant="destructive">
+              <AlertDescription>{errorArchivo}</AlertDescription>
+            </Alert>
+          )}
+          {leida?.aviso_moneda && (
+            <Alert>
+              <AlertDescription>{leida.aviso_moneda}</AlertDescription>
+            </Alert>
+          )}
+        </div>
         <form onSubmit={enviar} className="grid gap-4" noValidate>
           <CampoSelect
             control={control}
@@ -96,6 +221,7 @@ export function DialogoCompraLocal({ proveedores }: { proveedores: OpcionProveed
             error={errors.proveedor_id?.message}
             placeholder="Elige el proveedor"
           />
+          {compra?.aviso_proveedor && <p className="-mt-2 text-sm text-muted-foreground">{compra.aviso_proveedor}</p>}
           {proveedor === PROVEEDOR_NUEVO && (
             <div className="grid gap-4 sm:grid-cols-2">
               <CampoTexto
@@ -152,6 +278,19 @@ export function DialogoCompraLocal({ proveedores }: { proveedores: OpcionProveed
               <p className="text-xs text-muted-foreground">Se puede cambiar después en la pestaña Costos.</p>
             </div>
           </div>
+          {compra && lineas.length > 0 && (
+            <div className="grid gap-2">
+              <Label>Ítems de la factura</Label>
+              <ItemsFactura
+                lineas={lineas}
+                igv={compra.igv}
+                total={compra.total}
+                modelos={modelos}
+                error={errorItems}
+                onChange={setLineas}
+              />
+            </div>
+          )}
           <DialogFooter>
             <Button type="submit" disabled={pendiente}>
               {pendiente ? 'Creando…' : 'Crear compra'}

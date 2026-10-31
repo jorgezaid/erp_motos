@@ -81,3 +81,11 @@ export const esquemaItemCompraLocal = z.object({
 });
 
 export type EntradaItemCompraLocal = z.input<typeof esquemaItemCompraLocal>;
+
+/** Ítems leídos de la factura PDF (D44) al crear la compra: un ítem por modelo (único en el lote). */
+export const esquemaItemsNuevaCompra = z
+  .array(esquemaItemCompraLocal)
+  .max(50, 'Máximo 50 ítems por compra.')
+  .refine((items) => new Set(items.map((i) => i.model_id)).size === items.length, {
+    message: 'Cada modelo va en un solo ítem: junta las líneas del mismo modelo.',
+  });
