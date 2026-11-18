@@ -45,6 +45,13 @@ describe('puedeVer (SPEC §3)', () => {
     }
   });
 
+  it('D46: conteo físico para admin, técnico y vendedor_tecnico; no para el vendedor', () => {
+    for (const ruta of ['/inventario/conteo', '/inventario/conteos', '/inventario/conteos/abc', '/inventario/conteos/abc/csv']) {
+      for (const rol of ['admin', 'tecnico', 'vendedor_tecnico'] as const) expect(puedeVer(ruta, rol)).toBe(true);
+      expect(puedeVer(ruta, 'vendedor')).toBe(false);
+    }
+  });
+
   it('costos (lotes, auditoría) y administración: solo admin', () => {
     for (const ruta of ['/lotes', '/auditoria', '/admin/usuarios', '/admin/importar']) {
       expect(puedeVer(ruta, 'admin')).toBe(true);

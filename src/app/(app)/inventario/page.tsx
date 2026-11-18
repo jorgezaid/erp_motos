@@ -62,6 +62,11 @@ export default async function PaginaInventario({ searchParams }: { searchParams:
   return (
     <>
       <Encabezado titulo="Inventario" descripcion="Unidades por número de serie: estado, ubicación, baterías e inspección.">
+        {puedeVer('/inventario/conteo', sesion.rol) && (
+          <Button asChild variant="outline">
+            <Link href="/inventario/conteo">Conteo físico</Link>
+          </Button>
+        )}
         {puedeVer('/inventario/registro', sesion.rol) && (
           <Button asChild>
             <Link href="/inventario/registro">Registrar unidades</Link>

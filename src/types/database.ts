@@ -134,6 +134,68 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
+                },"conteos_fisicos": {
+                  Row: {
+                    "contado_at": string,"contado_por": string | null,"encontradas": number,"escaneos": number,"esperadas": number,"faltantes": number,"id": string,"location_id": string,"notas": string | null,"sobrantes": number
+                  }
+                  Insert: {
+                    "contado_at"?: string,"contado_por"?: string | null,"encontradas": number,"escaneos": number,"esperadas": number,"faltantes": number,"id"?: string,"location_id": string,"notas"?: string | null,"sobrantes": number
+                  }
+                  Update: {
+                    "contado_at"?: string,"contado_por"?: string | null,"encontradas"?: number,"escaneos"?: number,"esperadas"?: number,"faltantes"?: number,"id"?: string,"location_id"?: string,"notas"?: string | null,"sobrantes"?: number
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "conteos_fisicos_contado_por_fkey"
+      columns: ["contado_por"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "conteos_fisicos_location_id_fkey"
+      columns: ["location_id"]
+isOneToOne: false
+      referencedRelation: "locations"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"conteos_fisicos_items": {
+                  Row: {
+                    "codigo_modelo": string | null,"conteo_id": string,"estado_sistema": Database["public"]['Enums']["vehicle_status"] | null,"id": number,"resultado": Database["public"]['Enums']["resultado_conteo"],"ubicacion_sistema": string | null,"veces": number,"vehicle_id": string | null,"vin": string
+                  }
+                  Insert: {
+                    "codigo_modelo"?: string | null,"conteo_id": string,"estado_sistema"?: Database["public"]['Enums']["vehicle_status"] | null,"id"?: never,"resultado": Database["public"]['Enums']["resultado_conteo"],"ubicacion_sistema"?: string | null,"veces"?: number,"vehicle_id"?: string | null,"vin": string
+                  }
+                  Update: {
+                    "codigo_modelo"?: string | null,"conteo_id"?: string,"estado_sistema"?: Database["public"]['Enums']["vehicle_status"] | null,"id"?: never,"resultado"?: Database["public"]['Enums']["resultado_conteo"],"ubicacion_sistema"?: string | null,"veces"?: number,"vehicle_id"?: string | null,"vin"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "conteos_fisicos_items_conteo_id_fkey"
+      columns: ["conteo_id"]
+isOneToOne: false
+      referencedRelation: "conteos_fisicos"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "conteos_fisicos_items_vehicle_id_fkey"
+      columns: ["vehicle_id"]
+isOneToOne: false
+      referencedRelation: "v_stock"
+      referencedColumns: ["vehicle_id"]
+    },{
+      foreignKeyName: "conteos_fisicos_items_vehicle_id_fkey"
+      columns: ["vehicle_id"]
+isOneToOne: false
+      referencedRelation: "v_vehicle_costs"
+      referencedColumns: ["vehicle_id"]
+    },{
+      foreignKeyName: "conteos_fisicos_items_vehicle_id_fkey"
+      columns: ["vehicle_id"]
+isOneToOne: false
+      referencedRelation: "vehicle_inventory"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"gastos": {
                   Row: {
                     "categoria": Database["public"]['Enums']["categoria_gasto"],"comprobante_path": string | null,"creado_por": string | null,"created_at": string,"descripcion": string,"estado": Database["public"]['Enums']["estado_gasto"],"fecha": string | null,"fecha_estimada": string | null,"id": string,"metodo_pago": Database["public"]['Enums']["payment_method"] | null,"monto_pen": number,"proveedor": string | null,"updated_at": string
@@ -979,12 +1041,15 @@ isOneToOne: false
 "recalcular_total_orden":
 { Args: { "p_order_id": string }; Returns: number
                            },
+"registrar_conteo_fisico":
+{ Args: { "p_location_id": string,"p_notas"?: string,"p_vins": (string)[] }; Returns: string
+                           },
 "validar_vigencia_socios":
 { Args: { "p_vigencia_id": string }; Returns: undefined
                            }
           }
           Enums: {
-            "app_role": "admin"|"tecnico"|"vendedor"|"vendedor_tecnico","batch_status": "en_transito"|"en_aduanas"|"en_almacen"|"liquidado","categoria_gasto": "local_infraestructura"|"publicidad"|"servicios"|"transporte"|"sueldos"|"alquiler"|"otros","claim_status": "abierto"|"en_revision"|"aprobado"|"rechazado"|"cerrado","document_type": "DNI"|"RUC"|"CE","estado_gasto": "planificado"|"realizado","location_type": "almacen"|"showroom"|"taller","order_status": "borrador"|"confirmada"|"anulada","payment_method": "efectivo"|"transferencia"|"tarjeta"|"mixto","sale_type": "unidad_x1"|"mayorista_x3"|"distribuidor_x6","tipo_bateria": "plomo_12v"|"litio","tipo_lote": "importacion"|"compra_local","vehicle_category": "bicimoto"|"trimoto_pasajeros"|"trimoto_carga","vehicle_status": "en_caja"|"en_ensamble"|"listo_en_tienda"|"reservado"|"vendido","warranty_coverage": "general"|"baterias"
+            "app_role": "admin"|"tecnico"|"vendedor"|"vendedor_tecnico","batch_status": "en_transito"|"en_aduanas"|"en_almacen"|"liquidado","categoria_gasto": "local_infraestructura"|"publicidad"|"servicios"|"transporte"|"sueldos"|"alquiler"|"otros","claim_status": "abierto"|"en_revision"|"aprobado"|"rechazado"|"cerrado","document_type": "DNI"|"RUC"|"CE","estado_gasto": "planificado"|"realizado","location_type": "almacen"|"showroom"|"taller","order_status": "borrador"|"confirmada"|"anulada","payment_method": "efectivo"|"transferencia"|"tarjeta"|"mixto","resultado_conteo": "encontrada"|"faltante"|"en_otra_ubicacion"|"vendida"|"no_registrada","sale_type": "unidad_x1"|"mayorista_x3"|"distribuidor_x6","tipo_bateria": "plomo_12v"|"litio","tipo_lote": "importacion"|"compra_local","vehicle_category": "bicimoto"|"trimoto_pasajeros"|"trimoto_carga","vehicle_status": "en_caja"|"en_ensamble"|"listo_en_tienda"|"reservado"|"vendido","warranty_coverage": "general"|"baterias"
           }
           CompositeTypes: {
             [_ in never]: never
@@ -1104,7 +1169,7 @@ export const Constants = {
           }
         },"public": {
           Enums: {
-            "app_role": ["admin", "tecnico", "vendedor", "vendedor_tecnico"],"batch_status": ["en_transito", "en_aduanas", "en_almacen", "liquidado"],"categoria_gasto": ["local_infraestructura", "publicidad", "servicios", "transporte", "sueldos", "alquiler", "otros"],"claim_status": ["abierto", "en_revision", "aprobado", "rechazado", "cerrado"],"document_type": ["DNI", "RUC", "CE"],"estado_gasto": ["planificado", "realizado"],"location_type": ["almacen", "showroom", "taller"],"order_status": ["borrador", "confirmada", "anulada"],"payment_method": ["efectivo", "transferencia", "tarjeta", "mixto"],"sale_type": ["unidad_x1", "mayorista_x3", "distribuidor_x6"],"tipo_bateria": ["plomo_12v", "litio"],"tipo_lote": ["importacion", "compra_local"],"vehicle_category": ["bicimoto", "trimoto_pasajeros", "trimoto_carga"],"vehicle_status": ["en_caja", "en_ensamble", "listo_en_tienda", "reservado", "vendido"],"warranty_coverage": ["general", "baterias"]
+            "app_role": ["admin", "tecnico", "vendedor", "vendedor_tecnico"],"batch_status": ["en_transito", "en_aduanas", "en_almacen", "liquidado"],"categoria_gasto": ["local_infraestructura", "publicidad", "servicios", "transporte", "sueldos", "alquiler", "otros"],"claim_status": ["abierto", "en_revision", "aprobado", "rechazado", "cerrado"],"document_type": ["DNI", "RUC", "CE"],"estado_gasto": ["planificado", "realizado"],"location_type": ["almacen", "showroom", "taller"],"order_status": ["borrador", "confirmada", "anulada"],"payment_method": ["efectivo", "transferencia", "tarjeta", "mixto"],"resultado_conteo": ["encontrada", "faltante", "en_otra_ubicacion", "vendida", "no_registrada"],"sale_type": ["unidad_x1", "mayorista_x3", "distribuidor_x6"],"tipo_bateria": ["plomo_12v", "litio"],"tipo_lote": ["importacion", "compra_local"],"vehicle_category": ["bicimoto", "trimoto_pasajeros", "trimoto_carga"],"vehicle_status": ["en_caja", "en_ensamble", "listo_en_tienda", "reservado", "vendido"],"warranty_coverage": ["general", "baterias"]
           }
         }
 } as const
