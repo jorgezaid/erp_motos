@@ -3,6 +3,7 @@
 import {
   Boxes,
   ClipboardCheck,
+  HandCoins,
   LayoutDashboard,
   LogOut,
   MapPin,
@@ -37,6 +38,7 @@ const ICONOS: Record<string, LucideIcon> = {
   '/garantias': ShieldCheck,
   '/auditoria': ClipboardCheck,
   '/gastos': Receipt,
+  '/socios': HandCoins,
   '/admin/usuarios': Users,
   '/admin/modelos': Boxes,
   '/admin/ubicaciones': MapPin,

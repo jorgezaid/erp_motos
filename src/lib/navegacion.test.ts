@@ -5,7 +5,12 @@ const hrefs = (rol: Parameters<typeof modulosPara>[0]) => modulosPara(rol).map((
 
 describe('modulosPara (SPEC M1: sidebar según el rol)', () => {
   it('admin ve todos los módulos', () => {
-    expect(hrefs('admin')).toHaveLength(14);
+    expect(hrefs('admin')).toHaveLength(15);
+  });
+
+  it('D45: "Socios" solo para admin', () => {
+    expect(hrefs('admin')).toContain('/socios');
+    for (const rol of ['tecnico', 'vendedor', 'vendedor_tecnico'] as const) expect(hrefs(rol)).not.toContain('/socios');
   });
 
   it('RN-24: "Gastos" solo para admin', () => {

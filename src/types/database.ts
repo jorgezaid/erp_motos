@@ -402,6 +402,37 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
+                },"retiros_socios": {
+                  Row: {
+                    "creado_por": string | null,"created_at": string,"fecha": string,"id": string,"metodo": Database["public"]['Enums']["payment_method"],"monto_pen": number,"nota": string | null,"socio_id": string,"updated_at": string
+                  }
+                  Insert: {
+                    "creado_por"?: string | null,"created_at"?: string,"fecha": string,"id"?: string,"metodo": Database["public"]['Enums']["payment_method"],"monto_pen": number,"nota"?: string | null,"socio_id": string,"updated_at"?: string
+                  }
+                  Update: {
+                    "creado_por"?: string | null,"created_at"?: string,"fecha"?: string,"id"?: string,"metodo"?: Database["public"]['Enums']["payment_method"],"monto_pen"?: number,"nota"?: string | null,"socio_id"?: string,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "retiros_socios_creado_por_fkey"
+      columns: ["creado_por"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "retiros_socios_socio_id_fkey"
+      columns: ["socio_id"]
+isOneToOne: false
+      referencedRelation: "socios"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "retiros_socios_socio_id_fkey"
+      columns: ["socio_id"]
+isOneToOne: false
+      referencedRelation: "v_reparto_mensual"
+      referencedColumns: ["socio_id"]
+    }
+                  ]
                 },"sales_orders": {
                   Row: {
                     "anulada_at": string | null,"cliente_documento": string,"cliente_email": string | null,"cliente_nombre": string,"cliente_telefono": string | null,"cliente_tipo_documento": Database["public"]['Enums']["document_type"],"confirmada_at": string | null,"created_at": string,"estado": Database["public"]['Enums']["order_status"],"id": string,"metodo_pago": Database["public"]['Enums']["payment_method"] | null,"motivo_anulacion": string | null,"numero": number,"tipo_venta": Database["public"]['Enums']["sale_type"],"total_pen": number,"updated_at": string,"vendedor_id": string | null
@@ -416,6 +447,69 @@ isOneToOne: false
                     {
       foreignKeyName: "sales_orders_vendedor_id_fkey"
       columns: ["vendedor_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"socios": {
+                  Row: {
+                    "activo": boolean,"created_at": string,"es_principal": boolean,"id": string,"nombre": string,"updated_at": string
+                  }
+                  Insert: {
+                    "activo"?: boolean,"created_at"?: string,"es_principal"?: boolean,"id"?: string,"nombre": string,"updated_at"?: string
+                  }
+                  Update: {
+                    "activo"?: boolean,"created_at"?: string,"es_principal"?: boolean,"id"?: string,"nombre"?: string,"updated_at"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"socios_porcentajes": {
+                  Row: {
+                    "porcentaje": number,"socio_id": string,"vigencia_id": string
+                  }
+                  Insert: {
+                    "porcentaje": number,"socio_id": string,"vigencia_id": string
+                  }
+                  Update: {
+                    "porcentaje"?: number,"socio_id"?: string,"vigencia_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "socios_porcentajes_socio_id_fkey"
+      columns: ["socio_id"]
+isOneToOne: false
+      referencedRelation: "socios"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "socios_porcentajes_socio_id_fkey"
+      columns: ["socio_id"]
+isOneToOne: false
+      referencedRelation: "v_reparto_mensual"
+      referencedColumns: ["socio_id"]
+    },{
+      foreignKeyName: "socios_porcentajes_vigencia_id_fkey"
+      columns: ["vigencia_id"]
+isOneToOne: false
+      referencedRelation: "socios_vigencias"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"socios_vigencias": {
+                  Row: {
+                    "creado_por": string | null,"created_at": string,"id": string,"vigente_desde": string
+                  }
+                  Insert: {
+                    "creado_por"?: string | null,"created_at"?: string,"id"?: string,"vigente_desde": string
+                  }
+                  Update: {
+                    "creado_por"?: string | null,"created_at"?: string,"id"?: string,"vigente_desde"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "socios_vigencias_creado_por_fkey"
+      columns: ["creado_por"]
 isOneToOne: false
       referencedRelation: "profiles"
       referencedColumns: ["id"]
@@ -673,6 +767,13 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
+                },"v_reparto_mensual": {
+                  Row: {
+                    "costo_landing_pen": number | null,"es_principal": boolean | null,"gastos_pen": number | null,"mes": string | null,"monto_pen": number | null,"porcentaje": number | null,"socio": string | null,"socio_id": string | null,"utilidad_neta_pen": number | null,"ventas_pen": number | null,"vigente_desde": string | null
+                  }
+                  Relationships: [
+                    
+                  ]
                 },"v_sales_margin": {
                   Row: {
                     "cliente_nombre": string | null,"codigo_modelo": string | null,"confirmada_at": string | null,"costo_landing_unitario_pen": number | null,"margen_real": number | null,"numero": number | null,"order_id": string | null,"precio_unitario_pen": number | null,"proveedor": string | null,"proveedor_id": string | null,"tipo_lote": Database["public"]['Enums']["tipo_lote"] | null,"tipo_venta": Database["public"]['Enums']["sale_type"] | null,"utilidad_pen": number | null,"vin_chasis": string | null
@@ -826,6 +927,9 @@ isOneToOne: false
         isOneToOne: false
         isSetofReturn: true
       } },
+"guardar_vigencia_socios":
+{ Args: { "p_porcentajes": Json,"p_vigente_desde": string }; Returns: string
+                           },
 "has_role":
 { Args: { "roles": (Database["public"]['Enums']["app_role"])[] }; Returns: boolean
                            },
@@ -874,6 +978,9 @@ isOneToOne: false
                            },
 "recalcular_total_orden":
 { Args: { "p_order_id": string }; Returns: number
+                           },
+"validar_vigencia_socios":
+{ Args: { "p_vigencia_id": string }; Returns: undefined
                            }
           }
           Enums: {

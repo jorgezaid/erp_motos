@@ -13,6 +13,7 @@ export const MODULOS: readonly Modulo[] = [
   { href: '/garantias', etiqueta: 'Garantías', grupo: 'operacion' },
   { href: '/auditoria', etiqueta: 'Auditoría', grupo: 'operacion' },
   { href: '/gastos', etiqueta: 'Gastos', grupo: 'operacion' },
+  { href: '/socios', etiqueta: 'Socios', grupo: 'operacion' },
   { href: '/admin/usuarios', etiqueta: 'Usuarios', grupo: 'administracion' },
   { href: '/admin/modelos', etiqueta: 'Modelos', grupo: 'administracion' },
   { href: '/admin/ubicaciones', etiqueta: 'Ubicaciones', grupo: 'administracion' },

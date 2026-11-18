@@ -38,6 +38,13 @@ describe('puedeVer (SPEC §3)', () => {
     }
   });
 
+  it('D45: socios (reparto y Excel) solo admin', () => {
+    for (const ruta of ['/socios', '/socios/excel']) {
+      expect(puedeVer(ruta, 'admin')).toBe(true);
+      for (const rol of ['tecnico', 'vendedor', 'vendedor_tecnico'] as const) expect(puedeVer(ruta, rol)).toBe(false);
+    }
+  });
+
   it('costos (lotes, auditoría) y administración: solo admin', () => {
     for (const ruta of ['/lotes', '/auditoria', '/admin/usuarios', '/admin/importar']) {
       expect(puedeVer(ruta, 'admin')).toBe(true);

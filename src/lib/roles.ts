@@ -42,6 +42,7 @@ const ACCESO: ReadonlyArray<readonly [string, readonly Rol[]]> = [
   ['/garantias', TODOS],
   ['/auditoria', ['admin']],
   ['/gastos', ['admin']],
+  ['/socios', ['admin']],
   ['/admin', ['admin']],
 ];
 
