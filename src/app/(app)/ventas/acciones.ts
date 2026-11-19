@@ -18,12 +18,17 @@ import { leerIdentidadModelos, modeloDeFila } from '@/lib/consultas/modelos';
 import type { DatosModelo } from '@/lib/modelos';
 import { MAX_FILAS_CSV, valorPermitido } from '@/lib/tabla';
 import { TIPO_LOTE, type TipoLote } from '@/lib/etiquetas';
+import { hoyLima } from '@/lib/format';
 import {
   analizarCliente,
+  columnasCliente,
   documentoValido,
   esquemaAjustePrecio,
   esquemaCliente,
+  esquemaNuevaVenta,
   esquemaPago,
+  fechaVentaPasadaValida,
+  type EntradaNuevaVenta,
   filtrarUnidades,
   normalizarDocumento,
   repartirAjuste,
@@ -43,6 +48,7 @@ function revalidar(orderId?: string) {
   revalidatePath('/ventas');
   revalidatePath('/inventario');
   revalidatePath('/precios');
+  revalidatePath('/'); // avisos del Inicio (borradores, datos pendientes)
 }
 
 const MENSAJE_ORDEN_AJENA = 'La orden no existe, ya no está en borrador o pertenece a otro vendedor.';
@@ -77,18 +83,33 @@ export async function buscarCliente(tipoDocumento: string, documento: string): P
   return exito(analizarCliente(ordenes, { userId: sesion.userId, esAdmin: sesion.rol === 'admin' }));
 }
 
-/** Paso 1: tipo de venta y cliente → orden en borrador (el vendedor lo fija la BD). */
-export async function crearOrden(entrada: { tipo_venta: string } & EntradaCliente): Promise<Resultado<{ id: string }>> {
-  await exigirRol(...ROLES_VENTA);
-  const tipo = esquemaTipo.safeParse(entrada.tipo_venta);
-  if (!tipo.success) return falloValidacion(tipo.error);
-  const cliente = esquemaCliente.safeParse(entrada);
-  if (!cliente.success) return falloValidacion(cliente.error);
+/**
+ * Paso 1: tipo de venta y cliente → orden en borrador (el vendedor lo fija la BD).
+ * D47, solo admin: cliente con datos pendientes y venta pasada (fecha real y vendedor elegido
+ * entre los usuarios activos). La BD vuelve a exigirlo todo.
+ */
+export async function crearOrden(entrada: EntradaNuevaVenta): Promise<Resultado<{ id: string }>> {
+  const sesion = await exigirRol(...ROLES_VENTA);
+  const d = esquemaNuevaVenta.safeParse(entrada);
+  if (!d.success) return falloValidacion(d.error);
+  const { tipo_venta, fecha_venta_real, vendedor_id, ...cliente } = d.data;
+  const admin = sesion.rol === 'admin';
+  if (!admin && (cliente.datos_pendientes || fecha_venta_real || vendedor_id)) {
+    return fallo('Solo un administrador registra ventas pasadas o con datos pendientes.');
+  }
+  if (fecha_venta_real && !fechaVentaPasadaValida(fecha_venta_real, hoyLima())) {
+    return fallo('La fecha real de la venta debe ser anterior a hoy.', { fecha_venta_real: 'Debe ser anterior a hoy.' });
+  }
 
   const supabase = await createClient();
   const { data, error } = await supabase
     .from('sales_orders')
-    .insert({ ...cliente.data, tipo_venta: tipo.data })
+    .insert({
+      ...columnasCliente(cliente),
+      tipo_venta,
+      ...(fecha_venta_real ? { fecha_venta_real } : {}),
+      ...(vendedor_id ? { vendedor_id } : {}),
+    })
     .select('id')
     .single();
   if (error) return fallo(mensajeDeError(error));
@@ -114,17 +135,29 @@ export async function cambiarTipoVenta(orderId: string, tipoVenta: string): Prom
   return exito(null);
 }
 
-/** Datos del cliente: en borrador todos; en una orden confirmada solo teléfono y email (RN-17). */
+/**
+ * Datos del cliente: en borrador todos; en una orden confirmada solo teléfono y email (RN-17),
+ * salvo que tenga datos pendientes: entonces el admin completa también nombre y documento (D47).
+ * Dejar o poner el documento vacío (datos pendientes) es solo del admin.
+ */
 export async function actualizarCliente(orderId: string, entrada: EntradaCliente): Promise<Resultado> {
-  await exigirRol(...ROLES_VENTA);
+  const sesion = await exigirRol(...ROLES_VENTA);
   if (!uuid.safeParse(orderId).success) return fallo('Orden no válida.');
   const d = esquemaCliente.safeParse(entrada);
   if (!d.success) return falloValidacion(d.error);
+  const admin = sesion.rol === 'admin';
   const supabase = await createClient();
-  const { data: orden } = await supabase.from('sales_orders').select('estado').eq('id', orderId).maybeSingle();
+  const { data: orden } = await supabase.from('sales_orders').select('estado, datos_pendientes').eq('id', orderId).maybeSingle();
   if (!orden) return fallo(MENSAJE_SIN_FILAS);
+  // Dejarla pendiente: el admin, o quien edita una que ya lo estaba (p. ej. su teléfono)
+  if (d.data.datos_pendientes && !admin && !orden.datos_pendientes) {
+    return fallo('Indica el DNI, RUC o CE del cliente. Solo un administrador registra una venta con datos pendientes.');
+  }
+  const completar = orden.estado === 'confirmada' && orden.datos_pendientes && admin;
   const cambios =
-    orden.estado === 'borrador' ? d.data : { cliente_telefono: d.data.cliente_telefono, cliente_email: d.data.cliente_email };
+    orden.estado === 'borrador' || completar
+      ? columnasCliente(d.data)
+      : { cliente_telefono: d.data.cliente_telefono, cliente_email: d.data.cliente_email };
   const { data, error } = await supabase.from('sales_orders').update(cambios).eq('id', orderId).select('id');
   if (error) return fallo(mensajeDeError(error));
   if (sinFilasAfectadas(data)) return fallo(MENSAJE_ORDEN_AJENA);
@@ -330,6 +363,8 @@ export type UnidadDisponible = {
   precio: number | null;
   /** D41: solo el origen; el proveedor nunca llega al vendedor */
   tipo_lote: TipoLote | null;
+  /** D47: en una venta pasada del admin también aparecen motos en caja o en ensamble */
+  sinInspeccion: boolean;
 };
 
 export type BusquedaUnidades = {
@@ -345,22 +380,37 @@ const MAX_RESULTADOS = 30;
  * mayúsculas ni tildes (se filtra aquí: `ilike` sí distingue tildes). Solo unidades listas en
  * tienda con precio (lotes liquidados, RN-12), con el precio de la escala de la orden.
  * `origen` (D41): '' = todos, o solo importación o compra local.
+ * D47: si la orden es una venta pasada y quien busca es el admin, también salen las motos en
+ * caja o en ensamble (se venden sin inspección; la BD lo vuelve a exigir).
  */
-export async function buscarUnidades(q: string, tipoVenta: string, origen = ''): Promise<Resultado<BusquedaUnidades>> {
-  await exigirRol(...ROLES_VENTA);
+export async function buscarUnidades(
+  q: string,
+  tipoVenta: string,
+  origen = '',
+  orderId = '',
+): Promise<Resultado<BusquedaUnidades>> {
+  const sesion = await exigirRol(...ROLES_VENTA);
   const tipo = esquemaTipo.safeParse(tipoVenta);
   if (!tipo.success) return fallo('Tipo de venta no válido.');
   const columna = ({ unidad_x1: 'precio_x1', mayorista_x3: 'precio_x3', distribuidor_x6: 'precio_x6' } as const)[tipo.data];
   const filtroOrigen = valorPermitido(origen, Object.keys(TIPO_LOTE) as TipoLote[]);
 
   const supabase = await createClient();
+  let conSinInspeccion = false;
+  if (sesion.rol === 'admin' && uuid.safeParse(orderId).success) {
+    const { data: orden } = await supabase.from('sales_orders').select('fecha_venta_real').eq('id', orderId).maybeSingle();
+    conSinInspeccion = !!orden?.fecha_venta_real;
+  }
+  const estados = conSinInspeccion
+    ? (['listo_en_tienda', 'en_caja', 'en_ensamble'] as const)
+    : (['listo_en_tienda'] as const);
   const [{ data, error }, modelos] = await Promise.all([
     supabase
       .from('v_stock')
       .select(
-        'vehicle_id, vin_chasis, codigo_modelo, categoria, voltaje_sistema, cantidad_baterias_12v, potencia_motor_watts, color_primario, color_secundario, ubicacion, precio_x1, precio_x3, precio_x6, tipo_lote',
+        'vehicle_id, vin_chasis, estado, codigo_modelo, categoria, voltaje_sistema, cantidad_baterias_12v, potencia_motor_watts, color_primario, color_secundario, ubicacion, precio_x1, precio_x3, precio_x6, tipo_lote',
       )
-      .eq('estado', 'listo_en_tienda')
+      .in('estado', [...estados])
       .order('codigo_modelo')
       .order('vin_chasis')
       .limit(MAX_FILAS_CSV),
@@ -371,7 +421,7 @@ export async function buscarUnidades(q: string, tipoVenta: string, origen = ''):
   const conPrecio = data.filter((u) => u[columna] !== null && (!filtroOrigen || u.tipo_lote === filtroOrigen));
   const encontradas = filtrarUnidades(conPrecio, q.slice(0, 60)).slice(0, MAX_RESULTADOS);
   return exito({
-    hayEnTienda: data.length > 0,
+    hayEnTienda: data.some((u) => u.estado === 'listo_en_tienda'),
     unidades: encontradas.map((u) => ({
       vehicle_id: u.vehicle_id ?? '',
       vin_chasis: u.vin_chasis ?? '',
@@ -381,6 +431,7 @@ export async function buscarUnidades(q: string, tipoVenta: string, origen = ''):
       ubicacion: u.ubicacion ?? '—',
       precio: u[columna],
       tipo_lote: u.tipo_lote,
+      sinInspeccion: u.estado !== 'listo_en_tienda',
     })),
   });
 }

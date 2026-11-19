@@ -2,7 +2,10 @@ import { describe, expect, it } from 'vitest';
 import { Decimal } from './decimal';
 import {
   esquemaAjustePrecio,
+  columnasCliente,
   esquemaCliente,
+  esquemaNuevaVenta,
+  fechaVentaPasadaValida,
   esquemaPago,
   formatPorcentaje,
   fraccionDescuento,
@@ -396,5 +399,44 @@ describe('D43: precio sobre la lista', () => {
     expect(esquemaAjustePrecio.safeParse({ precio: '0', motivo: '' }).success).toBe(false);
     expect(esquemaAjustePrecio.safeParse({ precio: '10.999', motivo: '' }).success).toBe(false);
     expect(esquemaAjustePrecio.safeParse({ precio: '1800', motivo: 'ok' }).success).toBe(false);
+  });
+});
+
+describe('D47: ventas pasadas y datos pendientes', () => {
+  const base = {
+    cliente_nombre: 'Pepe del mercado',
+    cliente_tipo_documento: 'DNI' as const,
+    cliente_documento: '',
+    cliente_telefono: '',
+    cliente_email: '',
+  };
+
+  it('D47: un cliente con datos pendientes no exige documento', () => {
+    expect(esquemaCliente.safeParse(base).success).toBe(false);
+    expect(esquemaCliente.safeParse({ ...base, datos_pendientes: true }).success).toBe(true);
+  });
+
+  it('D47: con datos pendientes se guarda el documento vacío y nunca la marca', () => {
+    const r = esquemaCliente.parse({ ...base, cliente_documento: '123', datos_pendientes: true });
+    const columnas = columnasCliente(r);
+    expect(columnas.cliente_documento).toBe('');
+    expect('datos_pendientes' in columnas).toBe(false);
+    const normal = columnasCliente(esquemaCliente.parse({ ...base, cliente_documento: '12345678' }));
+    expect(normal.cliente_documento).toBe('12345678');
+  });
+
+  it('D47: la fecha real de una venta pasada es anterior a hoy', () => {
+    expect(fechaVentaPasadaValida('2026-11-17', '2026-11-18')).toBe(true);
+    expect(fechaVentaPasadaValida('2026-11-18', '2026-11-18')).toBe(false);
+    expect(fechaVentaPasadaValida('2026-12-01', '2026-11-18')).toBe(false);
+    expect(fechaVentaPasadaValida('2019-12-31', '2026-11-18')).toBe(false);
+    expect(fechaVentaPasadaValida('17/11/2026', '2026-11-18')).toBe(false);
+  });
+
+  it('D47: el vendedor elegido es un uuid o vacío', () => {
+    const ok = { ...base, cliente_documento: '12345678', tipo_venta: 'unidad_x1' as const };
+    expect(esquemaNuevaVenta.safeParse({ ...ok, vendedor_id: '', fecha_venta_real: '' }).success).toBe(true);
+    expect(esquemaNuevaVenta.safeParse({ ...ok, vendedor_id: 'abc' }).success).toBe(false);
+    expect(esquemaNuevaVenta.safeParse({ ...ok, fecha_venta_real: '2026-11-01', vendedor_id: crypto.randomUUID() }).success).toBe(true);
   });
 });

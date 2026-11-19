@@ -13,6 +13,10 @@ export type FilaMargen = {
   codigo_modelo: string | null;
   precio_unitario_pen: number | null;
   costo_landing_unitario_pen: number | null;
+  /** D47 */
+  fecha_venta_real?: string | null;
+  vendida_sin_inspeccion?: boolean | null;
+  datos_pendientes?: boolean | null;
 };
 
 export type Agregado = { unidades: number; venta: string; costo: string; utilidad: string; margen: string | null };
@@ -49,6 +53,10 @@ export type MargenVenta = Agregado & {
   confirmada_at: string | null;
   cliente: string;
   tipo_venta: string | null;
+  /** D47: venta pasada (fecha real), cliente sin documento y motos vendidas sin inspección */
+  fecha_venta_real: string | null;
+  datos_pendientes: boolean;
+  motos_sin_inspeccion: number;
 };
 
 /** Por venta: más reciente primero. */
@@ -60,6 +68,9 @@ export function margenPorVenta(filas: readonly FilaMargen[]): MargenVenta[] {
       confirmada_at: fs[0]?.confirmada_at ?? null,
       cliente: fs[0]?.cliente_nombre ?? '',
       tipo_venta: fs[0]?.tipo_venta ?? null,
+      fecha_venta_real: fs[0]?.fecha_venta_real ?? null,
+      datos_pendientes: fs[0]?.datos_pendientes === true,
+      motos_sin_inspeccion: fs.filter((f) => f.vendida_sin_inspeccion).length,
       ...agregar(fs),
     }))
     .sort((a, b) => b.numero - a.numero);

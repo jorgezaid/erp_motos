@@ -14,7 +14,7 @@ export const obtenerOrden = cache(async (id: string) => {
     supabase
       .from('order_items')
       .select(
-        'id, vehicle_id, precio_unitario_pen, precio_lista_pen, motivo_ajuste, activo, vehicle_inventory(vin_chasis, nro_motor, color_primario, color_secundario, vehicle_models(codigo_modelo, nombre_comercial, voltaje_sistema, garantia_meses, garantia_baterias_meses))',
+        'id, vehicle_id, precio_unitario_pen, precio_lista_pen, motivo_ajuste, activo, vendida_sin_inspeccion, vehicle_inventory(vin_chasis, nro_motor, color_primario, color_secundario, vehicle_models(codigo_modelo, nombre_comercial, voltaje_sistema, garantia_meses, garantia_baterias_meses))',
       )
       .eq('order_id', id)
       .order('created_at'),

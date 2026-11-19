@@ -304,13 +304,13 @@ isOneToOne: false
                   ]
                 },"order_items": {
                   Row: {
-                    "activo": boolean,"ajustado_at": string | null,"ajustado_por": string | null,"created_at": string,"id": string,"motivo_ajuste": string | null,"order_id": string,"precio_lista_pen": number,"precio_unitario_pen": number,"vehicle_id": string
+                    "activo": boolean,"ajustado_at": string | null,"ajustado_por": string | null,"created_at": string,"estado_previo": Database["public"]['Enums']["vehicle_status"] | null,"id": string,"motivo_ajuste": string | null,"order_id": string,"precio_lista_pen": number,"precio_unitario_pen": number,"vehicle_id": string,"vendida_sin_inspeccion": boolean
                   }
                   Insert: {
-                    "activo"?: boolean,"ajustado_at"?: string | null,"ajustado_por"?: string | null,"created_at"?: string,"id"?: string,"motivo_ajuste"?: string | null,"order_id": string,"precio_lista_pen"?: number,"precio_unitario_pen"?: number,"vehicle_id": string
+                    "activo"?: boolean,"ajustado_at"?: string | null,"ajustado_por"?: string | null,"created_at"?: string,"estado_previo"?: Database["public"]['Enums']["vehicle_status"] | null,"id"?: string,"motivo_ajuste"?: string | null,"order_id": string,"precio_lista_pen"?: number,"precio_unitario_pen"?: number,"vehicle_id": string,"vendida_sin_inspeccion"?: boolean
                   }
                   Update: {
-                    "activo"?: boolean,"ajustado_at"?: string | null,"ajustado_por"?: string | null,"created_at"?: string,"id"?: string,"motivo_ajuste"?: string | null,"order_id"?: string,"precio_lista_pen"?: number,"precio_unitario_pen"?: number,"vehicle_id"?: string
+                    "activo"?: boolean,"ajustado_at"?: string | null,"ajustado_por"?: string | null,"created_at"?: string,"estado_previo"?: Database["public"]['Enums']["vehicle_status"] | null,"id"?: string,"motivo_ajuste"?: string | null,"order_id"?: string,"precio_lista_pen"?: number,"precio_unitario_pen"?: number,"vehicle_id"?: string,"vendida_sin_inspeccion"?: boolean
                   }
                   Relationships: [
                     {
@@ -497,13 +497,13 @@ isOneToOne: false
                   ]
                 },"sales_orders": {
                   Row: {
-                    "anulada_at": string | null,"cliente_documento": string,"cliente_email": string | null,"cliente_nombre": string,"cliente_telefono": string | null,"cliente_tipo_documento": Database["public"]['Enums']["document_type"],"confirmada_at": string | null,"created_at": string,"estado": Database["public"]['Enums']["order_status"],"id": string,"metodo_pago": Database["public"]['Enums']["payment_method"] | null,"motivo_anulacion": string | null,"numero": number,"tipo_venta": Database["public"]['Enums']["sale_type"],"total_pen": number,"updated_at": string,"vendedor_id": string | null
+                    "anulada_at": string | null,"cliente_documento": string,"cliente_email": string | null,"cliente_nombre": string,"cliente_telefono": string | null,"cliente_tipo_documento": Database["public"]['Enums']["document_type"],"confirmada_at": string | null,"created_at": string,"datos_pendientes": boolean | null,"estado": Database["public"]['Enums']["order_status"],"fecha_venta_real": string | null,"id": string,"metodo_pago": Database["public"]['Enums']["payment_method"] | null,"motivo_anulacion": string | null,"numero": number,"tipo_venta": Database["public"]['Enums']["sale_type"],"total_pen": number,"updated_at": string,"vendedor_id": string | null
                   }
                   Insert: {
-                    "anulada_at"?: string | null,"cliente_documento": string,"cliente_email"?: string | null,"cliente_nombre": string,"cliente_telefono"?: string | null,"cliente_tipo_documento": Database["public"]['Enums']["document_type"],"confirmada_at"?: string | null,"created_at"?: string,"estado"?: Database["public"]['Enums']["order_status"],"id"?: string,"metodo_pago"?: Database["public"]['Enums']["payment_method"] | null,"motivo_anulacion"?: string | null,"numero"?: never,"tipo_venta"?: Database["public"]['Enums']["sale_type"],"total_pen"?: number,"updated_at"?: string,"vendedor_id"?: string | null
+                    "anulada_at"?: string | null,"cliente_documento": string,"cliente_email"?: string | null,"cliente_nombre": string,"cliente_telefono"?: string | null,"cliente_tipo_documento": Database["public"]['Enums']["document_type"],"confirmada_at"?: string | null,"created_at"?: string,"datos_pendientes"?: never,"estado"?: Database["public"]['Enums']["order_status"],"fecha_venta_real"?: string | null,"id"?: string,"metodo_pago"?: Database["public"]['Enums']["payment_method"] | null,"motivo_anulacion"?: string | null,"numero"?: never,"tipo_venta"?: Database["public"]['Enums']["sale_type"],"total_pen"?: number,"updated_at"?: string,"vendedor_id"?: string | null
                   }
                   Update: {
-                    "anulada_at"?: string | null,"cliente_documento"?: string,"cliente_email"?: string | null,"cliente_nombre"?: string,"cliente_telefono"?: string | null,"cliente_tipo_documento"?: Database["public"]['Enums']["document_type"],"confirmada_at"?: string | null,"created_at"?: string,"estado"?: Database["public"]['Enums']["order_status"],"id"?: string,"metodo_pago"?: Database["public"]['Enums']["payment_method"] | null,"motivo_anulacion"?: string | null,"numero"?: never,"tipo_venta"?: Database["public"]['Enums']["sale_type"],"total_pen"?: number,"updated_at"?: string,"vendedor_id"?: string | null
+                    "anulada_at"?: string | null,"cliente_documento"?: string,"cliente_email"?: string | null,"cliente_nombre"?: string,"cliente_telefono"?: string | null,"cliente_tipo_documento"?: Database["public"]['Enums']["document_type"],"confirmada_at"?: string | null,"created_at"?: string,"datos_pendientes"?: never,"estado"?: Database["public"]['Enums']["order_status"],"fecha_venta_real"?: string | null,"id"?: string,"metodo_pago"?: Database["public"]['Enums']["payment_method"] | null,"motivo_anulacion"?: string | null,"numero"?: never,"tipo_venta"?: Database["public"]['Enums']["sale_type"],"total_pen"?: number,"updated_at"?: string,"vendedor_id"?: string | null
                   }
                   Relationships: [
                     {
@@ -740,13 +740,13 @@ isOneToOne: false
                   ]
                 },"warranties": {
                   Row: {
-                    "anulada": boolean,"cobertura": Database["public"]['Enums']["warranty_coverage"],"created_at": string,"fecha_fin": string,"fecha_inicio": string,"id": string,"order_id": string,"vehicle_id": string
+                    "anulada": boolean,"cobertura": Database["public"]['Enums']["warranty_coverage"],"created_at": string,"fecha_fin": string,"fecha_inicio": string,"id": string,"order_id": string,"vehicle_id": string,"vendida_sin_inspeccion": boolean
                   }
                   Insert: {
-                    "anulada"?: boolean,"cobertura": Database["public"]['Enums']["warranty_coverage"],"created_at"?: string,"fecha_fin": string,"fecha_inicio": string,"id"?: string,"order_id": string,"vehicle_id": string
+                    "anulada"?: boolean,"cobertura": Database["public"]['Enums']["warranty_coverage"],"created_at"?: string,"fecha_fin": string,"fecha_inicio": string,"id"?: string,"order_id": string,"vehicle_id": string,"vendida_sin_inspeccion"?: boolean
                   }
                   Update: {
-                    "anulada"?: boolean,"cobertura"?: Database["public"]['Enums']["warranty_coverage"],"created_at"?: string,"fecha_fin"?: string,"fecha_inicio"?: string,"id"?: string,"order_id"?: string,"vehicle_id"?: string
+                    "anulada"?: boolean,"cobertura"?: Database["public"]['Enums']["warranty_coverage"],"created_at"?: string,"fecha_fin"?: string,"fecha_inicio"?: string,"id"?: string,"order_id"?: string,"vehicle_id"?: string,"vendida_sin_inspeccion"?: boolean
                   }
                   Relationships: [
                     {
@@ -838,7 +838,7 @@ isOneToOne: false
                   ]
                 },"v_sales_margin": {
                   Row: {
-                    "cliente_nombre": string | null,"codigo_modelo": string | null,"confirmada_at": string | null,"costo_landing_unitario_pen": number | null,"margen_real": number | null,"numero": number | null,"order_id": string | null,"precio_unitario_pen": number | null,"proveedor": string | null,"proveedor_id": string | null,"tipo_lote": Database["public"]['Enums']["tipo_lote"] | null,"tipo_venta": Database["public"]['Enums']["sale_type"] | null,"utilidad_pen": number | null,"vin_chasis": string | null
+                    "cliente_nombre": string | null,"codigo_modelo": string | null,"confirmada_at": string | null,"costo_landing_unitario_pen": number | null,"datos_pendientes": boolean | null,"fecha_venta_real": string | null,"margen_real": number | null,"motivo_ajuste": string | null,"numero": number | null,"order_id": string | null,"precio_unitario_pen": number | null,"proveedor": string | null,"proveedor_id": string | null,"tipo_lote": Database["public"]['Enums']["tipo_lote"] | null,"tipo_venta": Database["public"]['Enums']["sale_type"] | null,"utilidad_pen": number | null,"vendida_sin_inspeccion": boolean | null,"vin_chasis": string | null
                   }
                   Relationships: [
                     {
@@ -902,7 +902,7 @@ isOneToOne: false
                   ]
                 },"v_warranties": {
                   Row: {
-                    "anulada": boolean | null,"cliente_documento": string | null,"cliente_nombre": string | null,"cobertura": Database["public"]['Enums']["warranty_coverage"] | null,"codigo_modelo": string | null,"created_at": string | null,"dias_restantes": number | null,"fecha_fin": string | null,"fecha_inicio": string | null,"id": string | null,"orden_numero": number | null,"order_id": string | null,"vehicle_id": string | null,"vigente": boolean | null,"vin_chasis": string | null
+                    "anulada": boolean | null,"cliente_documento": string | null,"cliente_nombre": string | null,"cobertura": Database["public"]['Enums']["warranty_coverage"] | null,"codigo_modelo": string | null,"created_at": string | null,"datos_pendientes": boolean | null,"dias_restantes": number | null,"fecha_fin": string | null,"fecha_inicio": string | null,"id": string | null,"orden_numero": number | null,"order_id": string | null,"vehicle_id": string | null,"vendida_sin_inspeccion": boolean | null,"vigente": boolean | null,"vin_chasis": string | null
                   }
                   Relationships: [
                     {

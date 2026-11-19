@@ -45,6 +45,9 @@ export async function GET(request: NextRequest) {
         { encabezado: 'Cliente', valor: (v) => v.cliente },
         { encabezado: 'Escala', valor: (v) => v.tipo_venta },
         ...comunes,
+        { encabezado: 'Venta pasada', valor: (v) => v.fecha_venta_real ?? '' },
+        { encabezado: 'Motos sin inspección', valor: (v) => v.motos_sin_inspeccion },
+        { encabezado: 'Datos pendientes', valor: (v) => (v.datos_pendientes ? 'Sí' : '') },
       ]),
       `margen-por-venta-${fecha}.csv`,
     );

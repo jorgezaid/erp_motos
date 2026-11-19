@@ -2,11 +2,12 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { Encabezado } from '@/components/encabezado';
 import { BarraFiltros } from '@/components/tabla/barra-filtros';
+import { EtiquetaDatosPendientes, EtiquetaSinInspeccion, EtiquetaVentaPasada } from '@/components/etiqueta-sin-inspeccion';
 import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { exigirRol } from '@/lib/auth';
 import { opcionesProveedores } from '@/lib/consultas/proveedores';
 import { opciones, TIPO_LOTE, TIPO_VENTA_CORTO } from '@/lib/etiquetas';
-import { formatFechaHora, formatPEN, formatPorcentaje } from '@/lib/format';
+import { formatFecha, formatFechaHora, formatPEN, formatPorcentaje } from '@/lib/format';
 import { margenPorModelo, margenPorVenta, totalMargen, type Agregado } from '@/lib/margenes';
 import { cn } from '@/lib/utils';
 import { consultarConciliacion, consultarMargenes, leerFiltrosAuditoria, type Vista } from './datos';
@@ -140,14 +141,22 @@ export default async function PaginaAuditoria({ searchParams }: { searchParams: 
               </TableHeader>
               <TableBody>
                 {margenPorVenta(filas).map((v) => (
-                  <TableRow key={v.order_id}>
+                  // D47: margen negativo en rojo (p. ej. venta pasada bajo el costo)
+                  <TableRow key={v.order_id} className={v.utilidad.startsWith('-') ? 'bg-destructive/10 text-destructive' : undefined}>
                     <TableCell>
                       <Link href={`/ventas/${v.order_id}`} className="font-medium hover:underline">
                         #{v.numero}
                       </Link>
                     </TableCell>
-                    <TableCell>{formatFechaHora(v.confirmada_at)}</TableCell>
-                    <TableCell>{v.cliente}</TableCell>
+                    <TableCell>{v.fecha_venta_real ? formatFecha(v.fecha_venta_real) : formatFechaHora(v.confirmada_at)}</TableCell>
+                    <TableCell>
+                      <div className="grid gap-1">
+                        {v.cliente}
+                        {v.fecha_venta_real && <EtiquetaVentaPasada fecha={v.fecha_venta_real} />}
+                        {v.motos_sin_inspeccion > 0 && <EtiquetaSinInspeccion />}
+                        {v.datos_pendientes && <EtiquetaDatosPendientes />}
+                      </div>
+                    </TableCell>
                     <TableCell>{v.tipo_venta ? TIPO_VENTA_CORTO[v.tipo_venta as keyof typeof TIPO_VENTA_CORTO] : '—'}</TableCell>
                     <Totales a={v} />
                   </TableRow>

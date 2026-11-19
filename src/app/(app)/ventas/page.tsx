@@ -22,7 +22,8 @@ export default async function PaginaVentas({ searchParams }: { searchParams: Pro
   const params = leerParams(sp);
   const tipo = typeof sp.tipo === 'string' ? sp.tipo : '';
   const mios = sp.mios === '1' ? '1' : '';
-  const { filas, total } = await consultarVentas({ ...params, tipo, mios }, { userId: sesion.userId, esAdmin: sesion.rol === 'admin' });
+  const pendientes = sp.pendientes === '1' ? '1' : '';
+  const { filas, total } = await consultarVentas({ ...params, tipo, mios, pendientes }, { userId: sesion.userId, esAdmin: sesion.rol === 'admin' });
   const misBorradores = mios === '1' && params.estado === 'borrador';
 
   return (
@@ -30,6 +31,10 @@ export default async function PaginaVentas({ searchParams }: { searchParams: Pro
       <Encabezado titulo="Ventas" descripcion="Órdenes de venta: borradores, confirmadas y anuladas.">
         <Button asChild variant={misBorradores ? 'secondary' : 'outline'} aria-pressed={misBorradores}>
           <Link href={misBorradores ? '/ventas' : '/ventas?estado=borrador&mios=1'}>Mis borradores</Link>
+        </Button>
+        {/* D47: ventas con datos pendientes del cliente (para completar DNI y nombre) */}
+        <Button asChild variant={pendientes ? 'secondary' : 'outline'} aria-pressed={!!pendientes}>
+          <Link href={pendientes ? '/ventas' : '/ventas?pendientes=1'}>Datos pendientes</Link>
         </Button>
         <Button asChild>
           <Link href="/ventas/nueva">Nueva venta</Link>

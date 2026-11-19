@@ -14,22 +14,25 @@ const TIPOS_DOC = [
 /**
  * Datos del cliente (SPEC M6, RN-20). Recibe el `register`/`control` de un formulario cuyos campos
  * incluyen los del cliente. `soloContacto`: en una venta confirmada solo teléfono y email (RN-17).
+ * `sinDocumento` (D47, solo admin): cliente con datos pendientes, sin tipo ni n.º de documento.
  */
 export function CamposCliente<O extends FieldValues>({
   register,
   control,
   errors,
   soloContacto = false,
+  sinDocumento = false,
 }: {
   register: UseFormRegister<EntradaCliente>;
   control: Control<EntradaCliente, unknown, O>;
   errors: FieldErrors<EntradaCliente>;
   soloContacto?: boolean;
+  sinDocumento?: boolean;
 }) {
   return (
     <div className="grid gap-4 sm:grid-cols-2">
       <CampoTexto
-        etiqueta="Nombre o razón social"
+        etiqueta={sinDocumento ? 'Nombre o apodo' : 'Nombre o razón social'}
         registro={register('cliente_nombre')}
         error={errors.cliente_nombre?.message}
         disabled={soloContacto}
@@ -40,14 +43,15 @@ export function CamposCliente<O extends FieldValues>({
         nombre="cliente_tipo_documento"
         etiqueta="Tipo de documento"
         opciones={TIPOS_DOC}
-        error={errors.cliente_tipo_documento?.message}
-        disabled={soloContacto}
+        error={sinDocumento ? undefined : errors.cliente_tipo_documento?.message}
+        disabled={soloContacto || sinDocumento}
       />
       <CampoTexto
         etiqueta="N.º de documento"
         registro={register('cliente_documento')}
-        error={errors.cliente_documento?.message}
-        disabled={soloContacto}
+        error={sinDocumento ? undefined : errors.cliente_documento?.message}
+        disabled={soloContacto || sinDocumento}
+        placeholder={sinDocumento ? 'Pendiente' : undefined}
       />
       <CampoTexto etiqueta="Teléfono" type="tel" registro={register('cliente_telefono')} error={errors.cliente_telefono?.message} />
       <CampoTexto etiqueta="Email" type="email" registro={register('cliente_email')} error={errors.cliente_email?.message} />

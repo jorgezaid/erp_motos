@@ -6,7 +6,7 @@ import { useState, useTransition } from 'react';
 import { useForm } from 'react-hook-form';
 import { BotonConfirmar } from '@/components/confirmar';
 import { Button } from '@/components/ui/button';
-import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { avisar } from '@/lib/toast';
@@ -63,6 +63,64 @@ export function DialogoContacto({ orderId, inicial }: { orderId: string; inicial
   );
 }
 
+/**
+ * D47: completar nombre y documento de un cliente con datos pendientes. En borrador, quien
+ * edita la orden; en una confirmada, solo el admin (la BD lo vuelve a exigir). Al guardar un
+ * DNI, RUC o CE válido la marca «datos pendientes» se quita sola.
+ */
+export function DialogoCompletarDatos({ orderId, inicial }: { orderId: string; inicial: EntradaCliente }) {
+  const [abierto, setAbierto] = useState(false);
+  const [pendiente, startTransition] = useTransition();
+  const valores = { ...inicial, datos_pendientes: false };
+  const {
+    register,
+    control,
+    handleSubmit,
+    getValues,
+    reset,
+    formState: { errors },
+  } = useForm({ resolver: zodResolver(esquemaCliente), defaultValues: valores });
+
+  const enviar = handleSubmit(() => {
+    const datos = getValues();
+    startTransition(async () => {
+      if (avisar(await actualizarCliente(orderId, { ...datos, datos_pendientes: false }), 'Datos del cliente completados')) {
+        setAbierto(false);
+      }
+    });
+  });
+
+  return (
+    <Dialog
+      open={abierto}
+      onOpenChange={(a) => {
+        setAbierto(a);
+        if (a) reset(valores);
+      }}
+    >
+      <DialogTrigger asChild>
+        <Button>Completar datos</Button>
+      </DialogTrigger>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>Completar datos del cliente</DialogTitle>
+          <DialogDescription>
+            Con un DNI (8 dígitos), RUC (11) o carné de extranjería válido, la venta sale de la lista de datos pendientes.
+          </DialogDescription>
+        </DialogHeader>
+        <form onSubmit={enviar} className="grid gap-4" noValidate>
+          <CamposCliente register={register} control={control} errors={errors} />
+          <DialogFooter>
+            <Button type="submit" disabled={pendiente}>
+              {pendiente ? 'Guardando…' : 'Guardar'}
+            </Button>
+          </DialogFooter>
+        </form>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
 /** Anular (solo admin, con motivo obligatorio). */
 export function BotonAnular({ orderId, numero }: { orderId: string; numero: number }) {
   const [motivo, setMotivo] = useState('');
@@ -71,7 +129,7 @@ export function BotonAnular({ orderId, numero }: { orderId: string; numero: numb
       etiqueta="Anular"
       variante="destructive"
       titulo={`¿Anular la venta #${numero}?`}
-      descripcion="Las unidades vuelven a tienda y sus garantías se anulan (RN-17). El monto queda como histórico."
+      descripcion="Las unidades vuelven a tienda (las vendidas sin inspección, al taller) y sus garantías se anulan (RN-17). El monto queda como histórico."
       confirmar="Anular venta"
       alConfirmar={async () => avisar(await anularOrden({ orderId, motivo }), `Venta #${numero} anulada`)}
     >

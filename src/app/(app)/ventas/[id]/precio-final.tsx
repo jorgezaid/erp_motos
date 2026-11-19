@@ -29,7 +29,7 @@ import { ajustarPrecio } from '../acciones';
  */
 export type LimiteDescuento =
   | { rol: 'vendedor'; descuentoMax: number; aumentoMax: number }
-  | { rol: 'admin'; costo: number | null; aumentoMax: number };
+  | { rol: 'admin'; costo: number | null; aumentoMax: number; ventaPasada?: boolean };
 
 /** Precio de la caja de texto como Decimal, o null si no es un monto válido. */
 function leerPrecio(texto: string): Decimal | null {
@@ -151,9 +151,9 @@ export function DialogoPrecioFinal({
                   <p className="text-muted-foreground">Sin costo landing registrado.</p>
                 ) : (
                   <p className={cn(bajoCosto ? 'text-destructive' : 'text-muted-foreground')} data-testid="minimo-admin">
-                    Mínimo (costo landing): {formatPEN(limite.costo)}
+                    {limite.ventaPasada ? 'Costo landing' : 'Mínimo (costo landing)'}: {formatPEN(limite.costo)}
                     {valor !== null && valor.gt(0) && ` · margen resultante: ${formatPorcentaje(margenResultante(valor.toFixed(2), limite.costo))}`}
-                    {bajoCosto && ' · por debajo del costo'}
+                    {bajoCosto && (limite.ventaPasada ? ' · bajo el costo: venta pasada, con motivo; saldrá en rojo en la Auditoría' : ' · por debajo del costo')}
                   </p>
                 ))}
             </div>
@@ -172,7 +172,7 @@ export function DialogoPrecioFinal({
                 Volver al precio de lista
               </Button>
             )}
-            <Button type="submit" disabled={pendiente || valor === null || supera || excedeLimite || bajoCosto}>
+            <Button type="submit" disabled={pendiente || valor === null || supera || excedeLimite || (bajoCosto && !(limite.rol === 'admin' && limite.ventaPasada))}>
               {pendiente ? 'Guardando…' : 'Guardar precio'}
             </Button>
           </DialogFooter>

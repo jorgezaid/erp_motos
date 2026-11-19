@@ -23,14 +23,17 @@ export type FilaVenta = {
   creada: string;
   motos: number;
   puedeContinuar: boolean;
+  /** D47 */
+  datosPendientes: boolean;
+  ventaPasada: string | null;
 };
 
 /**
  * Órdenes con los filtros de la URL. `mios=1` deja solo las del usuario («Mis borradores» junto
- * con `estado=borrador`).
+ * con `estado=borrador`). `pendientes=1` (D47): solo las ventas con datos pendientes del cliente.
  */
 export async function consultarVentas(
-  { q, estado, pagina, tipo, mios }: ParamsTabla & { tipo?: string; mios?: string },
+  { q, estado, pagina, tipo, mios, pendientes }: ParamsTabla & { tipo?: string; mios?: string; pendientes?: string },
   sesion: { userId: string; esAdmin: boolean },
   { todas = false }: { todas?: boolean } = {},
 ) {
@@ -38,12 +41,13 @@ export async function consultarVentas(
   let consulta = supabase
     .from('sales_orders')
     .select(
-      'id, numero, created_at, confirmada_at, cliente_nombre, cliente_tipo_documento, cliente_documento, tipo_venta, total_pen, metodo_pago, estado, vendedor_id, profiles(nombre), order_items(count)',
+      'id, numero, created_at, confirmada_at, cliente_nombre, cliente_tipo_documento, cliente_documento, tipo_venta, total_pen, metodo_pago, estado, vendedor_id, datos_pendientes, fecha_venta_real, profiles(nombre), order_items(count)',
       { count: 'exact' },
     )
     .eq('order_items.activo', true)
     .order('numero', { ascending: false });
   if (mios === '1') consulta = consulta.eq('vendedor_id', sesion.userId);
+  if (pendientes === '1') consulta = consulta.eq('datos_pendientes', true).neq('estado', 'anulada');
 
   const busqueda = filtroBusqueda(q, ['cliente_nombre', 'cliente_documento']);
   if (busqueda) {
@@ -64,7 +68,7 @@ export async function consultarVentas(
     numero: o.numero,
     fecha: o.confirmada_at ?? o.created_at,
     cliente_nombre: o.cliente_nombre,
-    documento: `${o.cliente_tipo_documento} ${o.cliente_documento}`,
+    documento: o.datos_pendientes ? 'Pendiente' : `${o.cliente_tipo_documento} ${o.cliente_documento}`,
     tipo_venta: o.tipo_venta,
     total_pen: o.total_pen,
     metodo_pago: o.metodo_pago,
@@ -73,6 +77,8 @@ export async function consultarVentas(
     creada: o.created_at,
     motos: o.order_items[0]?.count ?? 0,
     puedeContinuar: o.estado === 'borrador' && puedeEditarOrden(o, sesion),
+    datosPendientes: o.datos_pendientes === true,
+    ventaPasada: o.fecha_venta_real,
   }));
   return { filas, total: count ?? 0 };
 }
@@ -87,4 +93,6 @@ export const COLUMNAS_CSV: ColumnaCsv<FilaVenta>[] = [
   { encabezado: 'Pago', valor: (v) => (v.metodo_pago ? METODO_PAGO[v.metodo_pago] : '') },
   { encabezado: 'Estado', valor: (v) => ESTADO_ORDEN[v.estado] },
   { encabezado: 'Vendedor', valor: (v) => v.vendedor },
+  { encabezado: 'Datos pendientes', valor: (v) => (v.datosPendientes ? 'Sí' : '') },
+  { encabezado: 'Venta pasada', valor: (v) => (v.ventaPasada ? 'Sí' : '') },
 ];

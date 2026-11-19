@@ -47,7 +47,7 @@ export default async function Inicio() {
   const inicioMes = inicioMesLima();
   const mes = rangoLima(inicioMes, null).desde ?? '';
 
-  const [conteos, ventasMes, margenes, conciliacion, utilidadMes, misBorradores] = await Promise.all([
+  const [conteos, ventasMes, margenes, conciliacion, utilidadMes, misBorradores, pendientes] = await Promise.all([
     Promise.all(
       ESTADOS.map(async (e) => {
         const { count } = await supabase.from('vehicle_inventory').select('id', { count: 'exact', head: true }).eq('estado', e);
@@ -71,6 +71,14 @@ export default async function Inicio() {
           .eq('order_items.activo', true)
           .limit(MAX_FILAS_CSV)
       : Promise.resolve({ data: [] }),
+    // D47: ventas con datos pendientes del cliente (solo el admin las completa)
+    esAdmin
+      ? supabase
+          .from('sales_orders')
+          .select('id', { count: 'exact', head: true })
+          .eq('datos_pendientes', true)
+          .neq('estado', 'anulada')
+      : Promise.resolve({ count: 0 }),
   ]);
 
   const porEstado = new Map(conteos);
@@ -87,6 +95,19 @@ export default async function Inicio() {
   return (
     <>
       <Encabezado titulo={`Hola, ${sesion.nombre || sesion.email}`} descripcion={`Rol: ${ETIQUETA_ROL[sesion.rol]}`} />
+
+      {(pendientes.count ?? 0) > 0 && (
+        <Alert className="mb-6">
+          <AlertDescription className="flex flex-wrap items-center justify-between gap-3" data-testid="aviso-datos-pendientes">
+            <span>
+              {pendientes.count === 1 ? 'Hay 1 venta' : `Hay ${pendientes.count} ventas`} con datos pendientes del cliente (falta el DNI, RUC o CE).
+            </span>
+            <Link href="/ventas?pendientes=1" className="font-medium text-foreground underline">
+              Completar datos
+            </Link>
+          </AlertDescription>
+        </Alert>
+      )}
 
       {borradores && (
         <Alert className="mb-6">

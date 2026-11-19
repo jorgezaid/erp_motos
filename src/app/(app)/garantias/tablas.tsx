@@ -2,6 +2,7 @@
 
 import type { ColumnDef } from '@tanstack/react-table';
 import { EstadoReclamo } from '@/components/estado-badge';
+import { EtiquetaDatosPendientes, EtiquetaSinInspeccion } from '@/components/etiqueta-sin-inspeccion';
 import { TablaDatos } from '@/components/tabla/tabla-datos';
 import { Badge } from '@/components/ui/badge';
 import { COBERTURA } from '@/lib/etiquetas';
@@ -12,10 +13,23 @@ import type { FilaGarantia, FilaReclamo } from './datos';
 import { DialogoAtender, DialogoReclamo } from './dialogos';
 
 const columnasGarantias: ColumnDef<FilaGarantia, unknown>[] = [
-  { accessorKey: 'vin_chasis', header: 'VIN', cell: ({ row }) => <span className="font-mono">{row.original.vin_chasis}</span> },
+  {
+    accessorKey: 'vin_chasis',
+    header: 'VIN',
+    cell: ({ row }) => (
+      <div className="grid gap-1">
+        <span className="font-mono">{row.original.vin_chasis}</span>
+        {row.original.vendida_sin_inspeccion && <EtiquetaSinInspeccion />}
+      </div>
+    ),
+  },
   { accessorKey: 'codigo_modelo', header: 'Modelo' },
   { accessorKey: 'cliente_nombre', header: 'Cliente' },
-  { accessorKey: 'cliente_documento', header: 'Documento' },
+  {
+    accessorKey: 'cliente_documento',
+    header: 'Documento',
+    cell: ({ row }) => (row.original.datos_pendientes ? <EtiquetaDatosPendientes /> : row.original.cliente_documento),
+  },
   { accessorKey: 'orden_numero', header: 'Venta', cell: ({ row }) => `#${row.original.orden_numero}` },
   { accessorKey: 'cobertura', header: 'Cobertura', cell: ({ row }) => (row.original.cobertura ? COBERTURA[row.original.cobertura] : '—') },
   {

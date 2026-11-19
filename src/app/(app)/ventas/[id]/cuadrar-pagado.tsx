@@ -27,6 +27,7 @@ export function BotonCuadrarConPagado({
   rol,
   descuentoMax,
   aumentoMax,
+  ventaPasada = false,
 }: {
   orderId: string;
   items: ItemOrden[];
@@ -34,6 +35,8 @@ export function BotonCuadrarConPagado({
   rol: LimiteDescuento['rol'];
   descuentoMax: number;
   aumentoMax: number;
+  /** D47: en una venta pasada el admin puede quedar bajo el costo (con motivo). */
+  ventaPasada?: boolean;
 }) {
   const router = useRouter();
   const [motivo, setMotivo] = useState('');
@@ -70,7 +73,7 @@ export function BotonCuadrarConPagado({
       <BotonConfirmar
         etiqueta={aumento ? `Ajustar precio a lo pagado (+${monto})` : `Aplicar descuento de ${monto} y cuadrar con lo pagado`}
         variante="outline"
-        deshabilitado={excede || bajoCosto || sobreTope}
+        deshabilitado={excede || (bajoCosto && !ventaPasada) || sobreTope}
         titulo={aumento ? `¿Subir el precio en ${monto}?` : `¿Aplicar un descuento de ${monto}?`}
         descripcion={
           <p>
@@ -129,7 +132,7 @@ export function BotonCuadrarConPagado({
       )}
       {bajoCosto && (
         <p className="text-sm text-destructive" data-testid="cuadrar-bajo-costo">
-          Con lo pagado, alguna moto quedaría por debajo de su costo landing.
+          Con lo pagado, alguna moto quedaría por debajo de su costo landing{ventaPasada ? ' (venta pasada: se permite con motivo y saldrá en rojo en la Auditoría)' : ''}.
         </p>
       )}
       {sobreTope && (

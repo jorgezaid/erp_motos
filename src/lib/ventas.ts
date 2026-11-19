@@ -201,8 +201,11 @@ export const esquemaCliente = z
       .trim()
       .refine((v) => v === '' || z.email().safeParse(v).success, 'Email: formato inválido.')
       .transform((v) => v || null),
+    /** D47: cliente sin documento (solo admin; la BD lo vuelve a exigir). El documento se ignora. */
+    datos_pendientes: z.boolean().optional(),
   })
   .superRefine((c, ctx) => {
+    if (c.datos_pendientes) return;
     if (!documentoValido(c.cliente_tipo_documento, c.cliente_documento)) {
       ctx.addIssue({
         code: 'custom',
@@ -217,11 +220,36 @@ export const esquemaCliente = z
   });
 
 export type EntradaCliente = z.input<typeof esquemaCliente>;
+export type DatosCliente = z.output<typeof esquemaCliente>;
 
-/** Paso 1 de /ventas/nueva: tipo de venta + cliente. */
+/**
+ * D47: columnas del cliente para la BD. Con datos pendientes el documento va vacío (la BD
+ * marca la orden sola) y `datos_pendientes` no se envía (es una columna generada).
+ */
+export function columnasCliente({ datos_pendientes, ...cliente }: DatosCliente) {
+  return datos_pendientes ? { ...cliente, cliente_documento: '' } : cliente;
+}
+
+/** Paso 1 de /ventas/nueva: tipo de venta + cliente (+ venta pasada, solo admin, D47). */
 export const esquemaNuevaVenta = esquemaCliente.safeExtend({
   tipo_venta: z.enum(['unidad_x1', 'mayorista_x3', 'distribuidor_x6'], 'Elige el tipo de venta.'),
+  /** '' = venta de hoy; aaaa-mm-dd = venta pasada (anterior a hoy; lo valida la acción y la BD) */
+  fecha_venta_real: z
+    .string()
+    .trim()
+    .refine((v) => v === '' || /^\d{4}-\d{2}-\d{2}$/.test(v), 'Fecha real: elige una fecha.')
+    .optional(),
+  /** '' = quien crea la orden */
+  vendedor_id: z
+    .string()
+    .refine((v) => v === '' || z.uuid().safeParse(v).success, 'Elige el vendedor.')
+    .optional(),
 });
+
+/** D47: la fecha real de una venta pasada debe ser anterior a hoy (Lima). */
+export function fechaVentaPasadaValida(fecha: string, hoy: string): boolean {
+  return /^\d{4}-\d{2}-\d{2}$/.test(fecha) && fecha < hoy && fecha >= '2020-01-01';
+}
 
 export type EntradaNuevaVenta = z.input<typeof esquemaNuevaVenta>;
 

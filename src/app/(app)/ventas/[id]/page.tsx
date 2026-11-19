@@ -7,7 +7,8 @@ import { ROLES_VENTA } from '@/lib/roles';
 import { TIPO_VENTA } from '@/lib/etiquetas';
 import { createClient } from '@/lib/supabase/server';
 import type { TipoVenta } from '@/lib/ventas';
-import { BotonAnular, BotonImprimir, DialogoContacto } from './acciones-detalle';
+import { EtiquetaDatosPendientes, EtiquetaVentaPasada } from '@/components/etiqueta-sin-inspeccion';
+import { BotonAnular, BotonImprimir, DialogoCompletarDatos, DialogoContacto } from './acciones-detalle';
 import { obtenerOrden } from './datos';
 import { EditorOrden, type ItemOrden } from './editor-orden';
 import { NotaVenta } from './nota-venta';
@@ -19,6 +20,19 @@ export default async function PaginaOrden({ params }: { params: Promise<{ id: st
   const datos = await obtenerOrden(id);
   const { orden, items, pagos, minimos, activas, vendedor } = datos;
   const puedeEditar = sesion.rol === 'admin' || orden.vendedor_id === sesion.userId;
+  const datosCliente = {
+    cliente_nombre: orden.cliente_nombre,
+    cliente_tipo_documento: orden.cliente_tipo_documento,
+    cliente_documento: orden.cliente_documento,
+    cliente_telefono: orden.cliente_telefono ?? '',
+    cliente_email: orden.cliente_email ?? '',
+    datos_pendientes: orden.datos_pendientes === true,
+  };
+  // D47: en borrador completa quien edita la orden; en una confirmada, solo el admin
+  const completarDatos =
+    orden.datos_pendientes &&
+    ((orden.estado === 'borrador' && puedeEditar) || (orden.estado === 'confirmada' && sesion.rol === 'admin'));
+  const documento = orden.datos_pendientes ? 'sin documento' : `${orden.cliente_tipo_documento} ${orden.cliente_documento}`;
 
   const encabezado = (
     <>
@@ -33,23 +47,15 @@ export default async function PaginaOrden({ params }: { params: Promise<{ id: st
           titulo={
             <span className="flex flex-wrap items-center gap-3">
               Venta #{orden.numero} <EstadoOrden estado={orden.estado} />
+              {orden.fecha_venta_real && <EtiquetaVentaPasada fecha={orden.fecha_venta_real} />}
+              {orden.datos_pendientes && <EtiquetaDatosPendientes />}
             </span>
           }
-          descripcion={`${orden.cliente_nombre} · ${orden.cliente_tipo_documento} ${orden.cliente_documento} · ${TIPO_VENTA[orden.tipo_venta as TipoVenta]} · Vendedor: ${vendedor}`}
+          descripcion={`${orden.cliente_nombre} · ${documento} · ${TIPO_VENTA[orden.tipo_venta as TipoVenta]} · Vendedor: ${vendedor}`}
         >
+          {completarDatos && <DialogoCompletarDatos orderId={orden.id} inicial={datosCliente} />}
           {orden.estado !== 'borrador' && <BotonImprimir />}
-          {orden.estado === 'confirmada' && puedeEditar && (
-            <DialogoContacto
-              orderId={orden.id}
-              inicial={{
-                cliente_nombre: orden.cliente_nombre,
-                cliente_tipo_documento: orden.cliente_tipo_documento,
-                cliente_documento: orden.cliente_documento,
-                cliente_telefono: orden.cliente_telefono ?? '',
-                cliente_email: orden.cliente_email ?? '',
-              }}
-            />
-          )}
+          {orden.estado === 'confirmada' && puedeEditar && <DialogoContacto orderId={orden.id} inicial={datosCliente} />}
           {orden.estado === 'confirmada' && sesion.rol === 'admin' && <BotonAnular orderId={orden.id} numero={orden.numero} />}
         </Encabezado>
       </div>
@@ -92,6 +98,7 @@ export default async function PaginaOrden({ params }: { params: Promise<{ id: st
         precio: i.precio_unitario_pen,
         lista: i.precio_lista_pen,
         motivo: i.motivo_ajuste,
+        sinInspeccion: i.vendida_sin_inspeccion,
         ...(esAdmin ? { costo: costos.get(i.vehicle_id) ?? null } : {}),
       };
     });
@@ -111,6 +118,7 @@ export default async function PaginaOrden({ params }: { params: Promise<{ id: st
           esAdmin={esAdmin}
           descuentoMax={datos.descuentoMaxVendedor}
           aumentoMax={datos.aumentoMaxLista}
+          ventaPasada={orden.fecha_venta_real !== null}
         />
       </>
     );

@@ -24,7 +24,9 @@ export function NotaVenta({ datos, garantias }: { datos: OrdenCompleta; garantia
         </div>
         <div className="text-right">
           <p className="text-xl font-semibold">N.º {String(orden.numero).padStart(6, '0')}</p>
-          <p className="text-sm">{formatFechaHora(orden.confirmada_at ?? orden.created_at)}</p>
+          <p className="text-sm">
+            {orden.fecha_venta_real ? formatFecha(orden.fecha_venta_real) : formatFechaHora(orden.confirmada_at ?? orden.created_at)}
+          </p>
           {orden.estado === 'anulada' && <p className="font-semibold text-destructive">ANULADA</p>}
         </div>
       </header>
@@ -34,7 +36,15 @@ export function NotaVenta({ datos, garantias }: { datos: OrdenCompleta; garantia
           <span className="text-muted-foreground">Cliente:</span> {orden.cliente_nombre}
         </p>
         <p>
-          <span className="text-muted-foreground">{orden.cliente_tipo_documento}:</span> {orden.cliente_documento}
+          {orden.datos_pendientes ? (
+            <>
+              <span className="text-muted-foreground">Documento:</span> pendiente
+            </>
+          ) : (
+            <>
+              <span className="text-muted-foreground">{orden.cliente_tipo_documento}:</span> {orden.cliente_documento}
+            </>
+          )}
         </p>
         <p>
           <span className="text-muted-foreground">Teléfono:</span> {orden.cliente_telefono ?? '—'}
@@ -72,7 +82,10 @@ export function NotaVenta({ datos, garantias }: { datos: OrdenCompleta; garantia
                     <span className="block text-xs text-muted-foreground">{v.vehicle_models.nombre_comercial}</span>
                   )}
                 </TableCell>
-                <TableCell className="font-mono">{v?.vin_chasis}</TableCell>
+                <TableCell className="font-mono">
+                  {v?.vin_chasis}
+                  {i.vendida_sin_inspeccion && <span className="block font-sans text-xs text-muted-foreground">Vendida sin inspección</span>}
+                </TableCell>
                 <TableCell className="font-mono">{v?.nro_motor}</TableCell>
                 <TableCell>{[v?.color_primario, v?.color_secundario].filter(Boolean).join(' / ') || '—'}</TableCell>
                 <TableCell className="text-xs whitespace-normal">

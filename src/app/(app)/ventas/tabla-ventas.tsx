@@ -6,7 +6,8 @@ import { EstadoOrden } from '@/components/estado-badge';
 import { TablaDatos } from '@/components/tabla/tabla-datos';
 import { Button } from '@/components/ui/button';
 import { METODO_PAGO, TIPO_VENTA_CORTO } from '@/lib/etiquetas';
-import { formatFechaHora, formatPEN } from '@/lib/format';
+import { EtiquetaDatosPendientes, EtiquetaVentaPasada } from '@/components/etiqueta-sin-inspeccion';
+import { formatFecha, formatFechaHora, formatPEN } from '@/lib/format';
 import { antiguedad, motosReservadas } from '@/lib/ventas';
 import type { FilaVenta } from './datos';
 
@@ -20,8 +21,23 @@ const columnas: ColumnDef<FilaVenta, unknown>[] = [
       </Link>
     ),
   },
-  { accessorKey: 'fecha', header: 'Fecha', cell: ({ row }) => formatFechaHora(row.original.fecha) },
-  { accessorKey: 'cliente_nombre', header: 'Cliente' },
+  {
+    accessorKey: 'fecha',
+    header: 'Fecha',
+    // D47: una venta pasada muestra su fecha real (sin la hora de registro)
+    cell: ({ row }) => (row.original.ventaPasada && row.original.estado !== 'borrador' ? formatFecha(row.original.ventaPasada) : formatFechaHora(row.original.fecha)),
+  },
+  {
+    accessorKey: 'cliente_nombre',
+    header: 'Cliente',
+    cell: ({ row }) => (
+      <div className="grid gap-1">
+        {row.original.cliente_nombre}
+        {row.original.datosPendientes && <EtiquetaDatosPendientes />}
+        {row.original.ventaPasada && <EtiquetaVentaPasada fecha={row.original.ventaPasada} />}
+      </div>
+    ),
+  },
   { accessorKey: 'documento', header: 'Documento' },
   { accessorKey: 'tipo_venta', header: 'Escala', cell: ({ row }) => TIPO_VENTA_CORTO[row.original.tipo_venta] },
   { accessorKey: 'total_pen', header: 'Total', meta: { className: 'text-right' }, cell: ({ row }) => formatPEN(row.original.total_pen) },

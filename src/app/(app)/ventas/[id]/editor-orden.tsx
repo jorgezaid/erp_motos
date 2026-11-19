@@ -47,7 +47,8 @@ import {
   type BusquedaUnidades,
 } from '../acciones';
 import { BotonCuadrarConPagado } from './cuadrar-pagado';
-import { DialogoPrecioFinal } from './precio-final';
+import { DialogoPrecioFinal } from "./precio-final";
+import { EtiquetaSinInspeccion } from '@/components/etiqueta-sin-inspeccion';
 
 export type ItemOrden = {
   id: string;
@@ -58,6 +59,8 @@ export type ItemOrden = {
   /** Precio de la lista (RN-13); `precio` es el final: menor (RN-25), igual o mayor (D43). */
   lista: number;
   motivo: string | null;
+  /** D47: moto en caja o en ensamble de una venta pasada (sin inspección, RN-10). */
+  sinInspeccion: boolean;
   /** Costo landing: solo en la sesión de admin (nunca se serializa para el vendedor). */
   costo?: number | null;
 };
@@ -76,6 +79,7 @@ export function EditorOrden({
   esAdmin,
   descuentoMax,
   aumentoMax,
+  ventaPasada,
 }: {
   orderId: string;
   numero: number;
@@ -91,6 +95,8 @@ export function EditorOrden({
   descuentoMax: number;
   /** D43: tope del precio final sobre la lista (fracción, todos los roles). */
   aumentoMax: number;
+  /** D47: venta pasada del admin (motos sin inspección y precio bajo el costo con motivo). */
+  ventaPasada: boolean;
 }) {
   const router = useRouter();
   const [pendiente, startTransition] = useTransition();
@@ -125,7 +131,7 @@ export function EditorOrden({
 
   function buscar() {
     startTransition(async () => {
-      const r = await buscarUnidades(busqueda, tipo, origen === 'todos' ? '' : origen);
+      const r = await buscarUnidades(busqueda, tipo, origen === 'todos' ? '' : origen, orderId);
       if (avisar(r)) setResultados(r.datos);
     });
   }
@@ -249,6 +255,7 @@ export function EditorOrden({
                               {TIPO_LOTE.compra_local}
                             </Badge>
                           )}
+                          {u.sinInspeccion && <EtiquetaSinInspeccion className="mt-1" />}
                         </TableCell>
                         <TableCell>{u.colores}</TableCell>
                         <TableCell>{u.ubicacion}</TableCell>
@@ -296,7 +303,10 @@ export function EditorOrden({
                   )}
                   {items.map((i) => (
                     <TableRow key={i.id}>
-                      <TableCell className="font-mono">{i.vin}</TableCell>
+                      <TableCell className="font-mono">
+                        {i.vin}
+                        {i.sinInspeccion && <EtiquetaSinInspeccion className="mt-1 flex" />}
+                      </TableCell>
                       <TableCell>{i.modelo}</TableCell>
                       <TableCell>{i.colores}</TableCell>
                       <TableCell className="text-right text-muted-foreground">{formatPEN(i.lista)}</TableCell>
@@ -318,7 +328,7 @@ export function EditorOrden({
                           lista={i.lista}
                           precio={i.precio}
                           motivo={i.motivo}
-                          limite={esAdmin ? { rol: 'admin', costo: i.costo ?? null, aumentoMax } : { rol: 'vendedor', descuentoMax, aumentoMax }}
+                          limite={esAdmin ? { rol: 'admin', costo: i.costo ?? null, aumentoMax, ventaPasada } : { rol: 'vendedor', descuentoMax, aumentoMax }}
                           deshabilitado={pendiente}
                         />
                         <Button
@@ -326,7 +336,7 @@ export function EditorOrden({
                           size="icon"
                           aria-label={`Quitar ${i.vin}`}
                           disabled={pendiente}
-                          onClick={() => accion(() => quitarUnidad(orderId, i.id), `${i.vin} quitada (vuelve a tienda)`)}
+                          onClick={() => accion(() => quitarUnidad(orderId, i.id), i.sinInspeccion ? `${i.vin} quitada (vuelve al taller)` : `${i.vin} quitada (vuelve a tienda)`)}
                         >
                           <Trash2 className="size-4" />
                         </Button>
@@ -483,6 +493,7 @@ export function EditorOrden({
                 rol={esAdmin ? 'admin' : 'vendedor'}
                 descuentoMax={descuentoMax}
                 aumentoMax={aumentoMax}
+                ventaPasada={ventaPasada}
               />
             )}
             {motivos.length > 0 && (
